@@ -54,6 +54,34 @@ lake-launchpad
 
 脚本只在缺少对应文件时写入布局预设和登录预加载入口。重新登录可启用预加载。启动台设置保存在 `~/.config/raccoon-lake-menu/`，快照保存在 `~/.local/state/ubuntu-lake-desktop/`，均遵循 XDG 目录设置。
 
+## Snipaste 截图与贴图（可选）
+
+在 Ubuntu 26.04 的 GNOME 桌面中，以普通用户安装 [Snipaste 2.11.3 官方 Linux 版](https://www.snipaste.com/download.html)。仅支持 x86_64。应用在用户目录运行，无需 FUSE。安装会为当前账号添加应用菜单、登录自启和两条快捷键。此功能独立于壁纸和 Dock 预设，可以单独安装和移除。
+
+```bash
+sudo apt install curl gjs gir1.2-gtk-4.0 desktop-file-utils squashfs-tools procps
+./scripts/desktop.sh snipaste install
+```
+
+也可以使用已下载的同版本官方 AppImage，安装脚本会先校验 SHA-256。使用 DEB 时，把下方命令中的 `./scripts/desktop.sh` 换成 `/usr/share/ubuntu-lake-desktop/scripts/desktop.sh`。
+
+```bash
+./scripts/desktop.sh snipaste install ~/Downloads/Snipaste-2.11.3-x86_64.AppImage
+```
+
+| 默认按键 | 操作 |
+| --- | --- |
+| Ctrl + Alt + A | 框选截图。Wayland 首次使用时，请在 GNOME 提示中决定是否允许截图。 |
+| Ctrl + Alt + S | 把剪贴板中的图片或文字贴到屏幕上。 |
+| Print Screen | 保留 GNOME 自带截图。 |
+
+- 按 Win 搜索 Snipaste、截图、贴图、jietu 或 tietu。点图标打开 Snipaste 菜单，可进入首选项。快捷键在后台程序退出后也能自动启动它。
+- 在「设置 → 键盘 → 查看及自定义快捷键 → 自定义快捷键」修改两条 Snipaste 绑定。安装前检查常用系统键位和已有自定义快捷键，如有冲突会停止。重复安装保留手动调整。
+- 可执行 `./scripts/desktop.sh snipaste status` 检查绑定，`snipaste shortcuts` 打开系统键盘设置，`snipaste menu` 打开托盘菜单。后两项同样使用 `./scripts/desktop.sh` 前缀。
+- 移除前从系统托盘退出 Snipaste，再运行 `./scripts/desktop.sh snipaste remove`。只撤下本集成管理的快捷键和入口，安装文件备份到 XDG 数据目录的 `ubuntu-lake-desktop/snipaste-removed.*`。个人配置和历史记录保留在 `~/.snipaste/`。卸载 DEB 前可以先移除此集成。
+
+仓库和 DEB 只提供集成脚本。第三方软件按需从官方站点获取，使用前请查看其[许可说明](https://www.snipaste.com/)。命令行为参考 [Snipaste 官方文档](https://github.com/Snipaste/feedback/wiki/Command-Line-Options)。
+
 ## 还原与卸载
 
 切换参数前先还原。使用过 Super Key 时，先还原再卸载扩展。脚本逐项检查当前值，保留应用预设后又改过的项目。Dock 收藏按整张列表比较，若后来改过列表，卸载后可手动取消固定启动台。
