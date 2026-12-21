@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+ <defs>
+  <linearGradient id="panel" x1=".15" y1="0" x2=".8" y2="1">
+   <stop stop-color="#ffffff"/><stop offset="1" stop-color="#cbd3f0"/>
+  </linearGradient>
+  <linearGradient id="shine" x1=".5" y1="0" x2=".5" y2="1">
+   <stop stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <rect id="s" width="24" height="24" rx="7"/>
+ </defs>
+ <rect x="8" y="11" width="112" height="112" rx="28" fill="#151e39" opacity=".45"/>
+ <rect x="8" y="6" width="112" height="112" rx="28" fill="url(#panel)"/>
+ <rect x="9" y="7" width="110" height="110" rx="27" fill="none" stroke="#fff" stroke-width="1.6" opacity=".68"/>
+ <g xmlns:xlink="http://www.w3.org/1999/xlink">
+  <use xlink:href="#s" x="22" y="20" fill="#f94758"/><use xlink:href="#s" x="52" y="20" fill="#ffad16"/><use xlink:href="#s" x="82" y="20" fill="#38bd6d"/>
+  <use xlink:href="#s" x="22" y="50" fill="#8866ed"/><use xlink:href="#s" x="52" y="50" fill="#4381fb"/><use xlink:href="#s" x="82" y="50" fill="#17bade"/>
+  <use xlink:href="#s" x="22" y="80" fill="#465492"/><use xlink:href="#s" x="52" y="80" fill="#d350b2"/><use xlink:href="#s" x="82" y="80" fill="#ff7632"/>
+  <g fill="url(#shine)">
+   <use xlink:href="#s" x="22" y="20"/><use xlink:href="#s" x="52" y="20"/><use xlink:href="#s" x="82" y="20"/>
+   <use xlink:href="#s" x="22" y="50"/><use xlink:href="#s" x="52" y="50"/><use xlink:href="#s" x="82" y="50"/>
+   <use xlink:href="#s" x="22" y="80"/><use xlink:href="#s" x="52" y="80"/><use xlink:href="#s" x="82" y="80"/>
+  </g>
+ </g>
+</svg>

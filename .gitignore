@@ -1,0 +1,12 @@
+**/target/
+dist/
+*.deb
+*.log
+.env
+.env.*
+*.pem
+*.key
+*.pub
+.ssh/
+*.bak
+.DS_Store

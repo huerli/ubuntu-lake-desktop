@@ -1,0 +1,10 @@
+{
+  "name": "ubuntu-lake-desktop",
+  "version": "1.2.1",
+  "private": true,
+  "description": "Ubuntu GNOME desktop profile with a native Rust launchpad",
+  "scripts": {
+    "start": "bash start.sh",
+    "build:deb": "bash scripts/build-deb.sh"
+  }
+}

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Lake Launchpad Preload
+Name[zh_CN]=启动台预加载
+Exec=lake-launchpad --preload
+TryExec=lake-launchpad
+OnlyShowIn=GNOME;
+Terminal=false
+StartupNotify=false

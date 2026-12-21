@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Lake Launchpad
+Name[zh_CN]=启动台
+GenericName=Launchpad
+Comment=Find, pin and launch applications
+Comment[zh_CN]=搜索、收藏并打开应用
+Exec=lake-launchpad
+Icon=local.raccoon.LakeMenu
+Terminal=false
+StartupNotify=false
+StartupWMClass=local.raccoon.LakeMenu
+Categories=Utility;
+Keywords=Launchpad;Apps;Launcher;启动台;应用;菜单;

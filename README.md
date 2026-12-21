@@ -1,0 +1,71 @@
+# Ubuntu Lake Desktop · 湖畔桌面
+
+为 Ubuntu 26.04 GNOME 准备的桌面配置和 Rust / GTK 3 应用启动台。可以只运行启动台，也可以套用日夜壁纸、紫色主题和底部居中的 Dock。
+
+<p align="center"><img src="preview/launcher.png" width="680" alt="湖畔启动台的搜索框、应用网格和分类文件夹"></p>
+
+| 晨景 | 夜景 |
+| --- | --- |
+| ![湖畔晨景](wallpapers/Lake-Dawn.png) | ![湖畔夜景](wallpapers/Lake-Night.png) |
+
+## 使用启动台
+
+- 输入应用名称或内置的中文、拼音别名。方向键选择，回车打开，Esc 返回或收起。
+- 用滚轮、翻页按钮或 Page Up / Page Down 浏览。常用应用和分类文件夹排在前面，其余应用依次补位。
+- 点右上角「编辑」调整常用应用、每页行列数和图标大小。图标支持 48–96 像素，空间不足时会限制上限。
+- 桌面预设为 5 行 × 6 列、48 像素。启动台根据可用空间适配，小屏上可能显示更少的行列。
+- 启动台使用会话 D-Bus 维持单实例。再次运行可切换显示状态，登录时预加载能减少首次打开的等待。
+
+## 从源码运行
+
+目标环境为 Ubuntu 26.04、GNOME 50。构建需要 Rust、Cargo、GTK 3 开发包和 C 工具链。首次构建会下载 Cargo.lock 中的依赖。
+
+```bash
+sudo apt install build-essential pkg-config libgtk-3-dev rustc cargo
+./start.sh
+```
+
+## 构建并安装
+
+在仓库根目录运行。下例适用于 amd64，其他架构请使用实际生成的文件名。
+
+```bash
+./scripts/build-deb.sh
+sudo apt install ./dist/ubuntu-lake-desktop_1.2.1_amd64.deb
+lake-launchpad
+```
+
+安装包提供程序、应用菜单入口、图标、壁纸和配置脚本。安装时不会写入用户配置。若当前会话已有同名启动台，先运行 `gapplication action local.raccoon.LakeMenu quit` 退出原进程，再启动新版本。同名的用户级桌面入口会优先于系统入口。
+
+## 可选桌面配置
+
+在已登录的 GNOME 会话中以普通用户运行。需要 Yaru 紫色主题，Dock 样式依赖 Ubuntu Dock。脚本会保留现有 Dock 收藏，把尚未固定的启动台放在首位，并隐藏原来的应用网格按钮。日夜壁纸随系统亮暗偏好切换。
+
+```bash
+/usr/share/ubuntu-lake-desktop/scripts/desktop.sh apply
+```
+
+如需快捷键，在首次执行上面的命令时追加对应参数，可同时使用。
+
+| 参数 | 作用 |
+| --- | --- |
+| `--shortcuts` | 将打开主文件夹的快捷键设为 Win + E 和 Ctrl + Alt + E。 |
+| `--super` | 单按 Win 切换启动台。先为当前用户安装并启用 [Super Key](https://extensions.gnome.org/extension/5188/super-key/) 扩展，组合键继续由 GNOME 处理。 |
+
+脚本只在缺少对应文件时写入布局预设和登录预加载入口。重新登录可启用预加载。启动台设置保存在 `~/.config/raccoon-lake-menu/`，快照保存在 `~/.local/state/ubuntu-lake-desktop/`，均遵循 XDG 目录设置。
+
+## 还原与卸载
+
+切换参数前先还原。使用过 Super Key 时，先还原再卸载扩展。脚本逐项检查当前值，保留应用预设后又改过的项目。Dock 收藏按整张列表比较，若后来改过列表，卸载后可手动取消固定启动台。
+
+```bash
+/usr/share/ubuntu-lake-desktop/scripts/desktop.sh restore
+gapplication action local.raccoon.LakeMenu quit  # 仅在启动台运行时执行
+sudo apt remove ubuntu-lake-desktop
+```
+
+## 仓库内容
+
+`launcher/` 是原生启动台源码，`profiles/` 只含通用布局和预加载入口。仓库不包含个人收藏清单、完整系统配置或第三方 GNOME 扩展。壁纸为生成式图像，截图中的应用图标归各自权利人所有。
+
+查看[验证记录](docs/verification.md)和[变更记录](docs/releases/UNRELEASED.md)。

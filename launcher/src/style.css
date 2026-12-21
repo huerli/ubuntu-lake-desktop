@@ -1,0 +1,90 @@
+window.lake {background:transparent;box-shadow:none;}
+.lake * {font-family:"Ubuntu Sans","Noto Sans CJK SC",sans-serif;font-size:14px;font-weight:500;text-shadow:none;-gtk-icon-shadow:none;}
+.day * {color:#222638;}
+.night * {color:#fffeff;}
+#panel {background:transparent; border-radius:32px; box-shadow: 0 7px 16px rgba(8,12,34,0.22);}
+.lake button {border:0;outline:none;padding:0;min-width:0;min-height:0;box-shadow:none;background:none;border-radius:18px;transition:background-color 130ms ease;}
+.day button:focus, .day button:hover,.day button.selected {background-color:rgba(255,255,255,0.39);}
+.night button:focus, .night button:hover,.night button.selected {background-color:rgba(255,255,255,0.13);}
+.lake button:focus,.lake button.selected {box-shadow:inset 0 0 0 1.5px rgba(112,103,239,0.75);}
+.night button:focus,.night button.selected {box-shadow:inset 0 0 0 1.5px rgba(216,213,255,0.78);}
+.lake button:active {background-color:rgba(115,115,182,0.24);}
+.lake .tool {padding:7px 11px;border-radius:16px;}
+.tool label,.tool image {font-size:13px;font-weight:500;}
+.day .tool label,.day .tool image,.day .arrow image {color:#3b4158;}
+.night .tool label,.night .tool image,.night .arrow image {color:#f2f3ff;}
+.lake .tool.active {background-color:#5f61d8;}
+.lake .tool.active * {color:white;}
+#search {min-height:37px;padding:0 14px;border-radius:20px;font-size:15px;font-weight:400;box-shadow:none;}
+#search image {margin-right:4px;}
+.day #search {background:rgba(255,255,255,0.49);border:1px solid rgba(255,255,255,0.9);box-shadow:0 1px 3px rgba(58,53,97,0.10);caret-color:#363966;}
+.day #search:focus {background:rgba(255,255,255,0.69);border-color:rgba(255,255,255,1);}
+.day #search image {color:#65657b;}
+.day #search placeholder {color:#62647c;}
+.night #search {background:rgba(23,22,50,0.32);border:1px solid rgba(255,255,255,0.20);caret-color:white;}
+.night #search:focus {border-color:rgba(255,255,255,0.47);}
+.night #search image,.night #search placeholder {color:#e2e5f8;}
+#search selection {background:#666edb;color:white;}
+.tile label {font-size:14px;font-weight:500;}
+.night .tile label {text-shadow:0px 1px 3px rgba(0,0,0,0.42);}
+.lake .badge,.lake .folder {border-radius:24%;box-shadow:0 3px 5px rgba(26,25,65,0.19),0 1px 1px rgba(27,27,55,0.12),inset 0 1px rgba(255,255,255,0.42), inset 0 -1px rgba(16,22,50,0.10);}
+.lake .badge {background-image:linear-gradient(to bottom,#fff,#ebedf6);}
+.lake .badge image {-gtk-icon-shadow:0px 1px 1px rgba(9,11,29,0.14);}
+.lake .badge.azure {background-image:linear-gradient(155deg,#8be0fe,#3690f9);}
+.lake .badge.blue {background-image:linear-gradient(145deg,#3e8df8,#2146a7);}
+.lake .badge.plum {background-image:linear-gradient(142deg,#492842,#241627);}
+.lake .badge.graphite {background-image:linear-gradient(155deg,#73798a,#373950);}
+.lake .badge.ink {background-image:linear-gradient(155deg,#444c5f,#1c263c);}
+.lake .badge.orange {background-image:linear-gradient(165deg,#ffb042,#fb521b);}
+.lake .badge.silver {background-image:linear-gradient(145deg,#e5e7eb,#9da8b9);}
+.lake .badge.pearl {background-image:linear-gradient(140deg,#ffffff,#b8cde9);}
+.lake .badge.directory {background-image:linear-gradient(to bottom,#5dd6ff,#238bf5);}
+.lake .badge.directory image,.lake .special image {color:white;}
+.lake button:hover .badge,.lake button:hover .folder {box-shadow:0 4px 8px rgba(27,27,55,0.22),inset 0 1px rgba(255,255,255,0.6);}
+.lake .folder {background-image:linear-gradient(150deg,rgba(255,255,255,0.64),rgba(248,250,255,0.22));box-shadow:0 2px 4px rgba(26,25,65,0.14),inset 0 0 0 1px rgba(255,255,255,0.51);}
+.night .folder {background-image:linear-gradient(150deg,rgba(237,243,255,0.37),rgba(234,231,255,0.17));box-shadow:0 2px 6px rgba(10,14,39,0.14),inset 0 0 0 1px rgba(255,255,255,0.25);}
+.lake .special {background-image:linear-gradient(135deg,#61cffe,#3980ee);}
+.lake .place-mini {color:rgba(255,255,255,0.96);}
+.compact .tile label {font-size:13px;}
+.lake .mark {background:#f7f7ff;color:#444973;padding:4px;border-radius:20px;box-shadow:0px 1px 4px rgba(16,22,43,0.28);}
+.lake .mark.filled {background:#ff9f24;color:white;}
+.lake .page {min-width:19px;min-height:28px;}
+.lake .page .bead {border-radius:12px;min-width:7px;min-height:7px;background-color:rgba(36,41,68,0.25);}
+.night .page .bead {background-color:rgba(255,255,255,0.35);}
+.day .page.current .bead {background-color:#363b58;}
+.night .page.current .bead {background-color:white;}
+.lake .page.current .bead {min-width:9px;min-height:9px;}
+.lake .arrow {min-width:30px;min-height:30px;margin:0 6px;}
+.lake .arrow:disabled {opacity:0.32;}
+#status,.lake .return label {font-size:13px;}
+.lake button.return {padding:4px 14px;}
+#empty {font-size:16px;}
+
+.size-controls {padding:1px 5px 1px 12px;border-radius:18px;}
+.day .size-controls {background:rgba(255,255,255,0.42);}
+.night .size-controls {background:rgba(15,16,42,0.30);}
+.size-controls label {font-size:13px;}
+.lake .size-controls .step {min-height:27px;min-width:27px;border-radius:14px;}
+.size-controls .step label {font-size:19px;font-weight:500;}
+.lake .size-controls .reset-size {min-height:26px;padding:0 10px;border-radius:14px;}
+.day .size-controls .reset-size label {color:#433bb2;}
+.night .size-controls .reset-size label {color:#d3ccff;}
+.lake .size-controls button:disabled {opacity:0.5;}
+.lake .size-controls scale {padding:5px 8px;min-height:17px;}
+.lake .size-controls scale trough {min-height:5px;border:0;border-radius:5px;box-shadow:none;}
+.day .size-controls scale trough {background:rgba(40,45,90,0.20);}
+.night .size-controls scale trough {background:rgba(247,248,255,0.24);}
+.lake .size-controls scale highlight {border:0;border-radius:5px;background:#655edf;box-shadow:none;}
+.night .size-controls scale highlight {background:#b6acff;}
+.lake .size-controls scale slider {background:#fff;min-height:15px;min-width:15px;margin:-6px;border-radius:50%;border:1px solid rgba(56,55,118,0.15);box-shadow:0 1px 3px rgba(24,25,60,0.27);}
+.lake .size-controls scale slider:hover,.lake .size-controls scale:focus slider {box-shadow:0 0 0 3px rgba(126,118,247,0.32);}
+
+.lake .tile .dense label {font-size:13px;}
+.lake .grid-controls {padding:3px 5px 3px 13px;border-radius:20px;}
+.lake .grid-controls .grid-value {font-size:14px;font-weight:700;}
+.lake .grid-controls .separator {margin:0 7px;min-width:1px;min-height:16px;background:rgba(45,47,89,0.2);}
+.night.lake .grid-controls .separator {background:rgba(230,229,255,0.26);}
+.lake .grid-controls.narrow {padding:2px 4px 2px 8px;}
+.lake .grid-controls.narrow .step {min-width:22px;}
+.lake .grid-controls.narrow .separator {margin:0 3px;}
+.lake .grid-controls.narrow .reset-size {padding:0 5px;}
