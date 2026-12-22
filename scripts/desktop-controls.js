@@ -52,8 +52,46 @@ function userValue(setting, key) {
     return setting.group.get_user_value(key)?.deepUnpack() ?? null;
 }
 
+const dockSchema = 'org.gnome.shell.extensions.dash-to-dock';
+
+function previews(saved) {
+    const setting = settings(dockSchema);
+    const key = 'click-action';
+    const mode = 'previews';
+    const schemaKey = setting?.schema.has_key(key) && setting.schema.get_key(key);
+    if (!schemaKey || schemaKey.get_value_type().dup_string() !== 's' ||
+        !schemaKey.range_check(new GLib.Variant('s', mode))) {
+        if (fromProfile || action === 'status' || action === 'undo-profile')
+            return print('当前 Dock 不支持窗口缩略图切换，已跳过。');
+        throw new Error('当前 Dock 不支持窗口缩略图切换。');
+    }
+    const {group} = setting;
+    const before = userValue(setting, key);
+    if (removing) {
+        if (!saved) return print('没有需要还原的 Dock 窗口切换设置。');
+        if (before === mode) put(setting, key, saved.before);
+        else print('保留后来手动调整的 Dock 窗口切换方式。');
+        save(null);
+    } else if (action !== 'status' && group.get_string(key) !== mode) {
+        // A user override or a reset after our first apply takes precedence.
+        if (fromProfile && (saved || before !== null))
+            return print('保留已有 Dock 窗口切换方式 ' + group.get_string(key));
+        if (fromProfile && !group.is_writable(key))
+            return print('Dock 窗口切换设置不可写，已跳过。');
+        save({before, profile: fromProfile});
+        try {
+            put(setting, key, mode);
+        } catch (error) {
+            save(saved);
+            throw error;
+        }
+    }
+    const current = group.get_string(key);
+    print('Dock 左键切换：' + (current === mode ? '窗口缩略图 (previews)' : current));
+}
+
 function dock(saved) {
-    const setting = settings('org.gnome.shell.extensions.dash-to-dock');
+    const setting = settings(dockSchema);
     const key = 'dash-max-icon-size';
     if (!setting?.schema.has_key(key) ||
         setting.schema.get_key(key).get_value_type().dup_string() !== 'i') {
@@ -340,13 +378,14 @@ function lid(saved) {
 try {
     const allowed = {
         dock: ['size', 'check', 'apply', 'undo-profile', 'restore', 'status'],
+        previews: ['on', 'apply', 'undo-profile', 'restore', 'status'],
         lid: ['on', 'off', 'apply', 'undo-profile', 'restore', 'status'],
     };
     if (!Object.hasOwn(allowed, topic) || !allowed[topic].includes(action))
         throw new Error('未知操作');
     const saved = exists(snapshot) ? JSON.parse(new TextDecoder().decode(read(snapshot))) : null;
     if (action !== 'undo-profile' || saved?.profile)
-        (topic === 'dock' ? dock : lid)(saved);
+        ({dock, previews, lid})[topic](saved);
 } catch (error) {
     printerr(error.message);
     System.exit(1);

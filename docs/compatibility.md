@@ -25,6 +25,7 @@
 - `dpkg --print-architecture` 决定本机 DEB 的架构。官方 Snipaste 集成只面向 amd64，其他架构仅跳过该项。未验证其他硬件架构。
 - 入口按发行版选择缺失的 Dock 软件包。GTK 3.24 用于启动台，GTK 4 的 GObject Introspection 接口用于解析快捷键。Cargo 使用 Rust 1.75 可读的锁文件。安装依赖前检查 dpkg 和 pkg-config，按缺项安装。
 - 配置按 GSettings schema 与键检测，写入前检查键能否写入及支持的值域。没有 accent-color 的环境使用可用的 Yaru 主题。合盖保护不依赖已移除的旧 lid-close 键。
+- Dock 左键切换使用 Ubuntu Dock 的 `click-action`，仅在支持 `previews` 且允许写入时应用。该项与图标尺寸分别保存和还原。可打开同一应用的两个窗口，点击 Dock 图标检查缩略图，再关闭其中一个窗口，检查单窗口直接切换。
 - 扩展见[GNOME 50 迁移指南](https://gjs.guide/extensions/upgrading/gnome-shell-50.html)。单按 Win 使用 Mutter overlay-key，截图扩展沿用 [GNOME 50 截图服务](https://github.com/GNOME/gnome-shell/blob/50.0/js/ui/screenshot.js) 的权限检查。设置登记和扩展实际加载分别报告。
 - `./install.sh status` 列出桌面会话、启动台总线、扩展、关键设置、快捷键、合盖抑制锁及 X11 助手状态。已在 GNOME 中全局停用用户扩展、手动修改过的预设以及无法识别的同名服务不会被强行覆盖。
 

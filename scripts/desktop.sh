@@ -21,6 +21,7 @@ usage() {
     echo "      desktop.sh {appearance|shortcuts|super|launcher|dock-style} 或 desktop.sh popups {apply|status|restore}" >&2
     echo "      desktop.sh lid {status|on|off|restore}" >&2
     echo "      desktop.sh dock {status|size 16..64|settings|restore}" >&2
+    echo "      desktop.sh dock previews {on|status|restore}" >&2
     echo "      desktop.sh snipaste {install [AppImage]|status|quiet on|quiet off|quiet restore|menu|shortcuts|remove}" >&2
     exit 2
 }
@@ -39,7 +40,17 @@ case $action in
         case "$action/${1:-status}" in
             dock/settings) [[ $# == 1 ]] || usage; exec 9>&-; exec gnome-control-center ubuntu ;;
             dock/size) [[ $# == 2 ]] || usage; controls dock size "$2" ;;
-            dock/status|dock/restore|lid/status|lid/on|lid/off|lid/restore)
+            dock/previews)
+                [[ $# -le 2 ]] || usage
+                case ${2:-status} in
+                    on|status|restore) controls previews "${2:-status}" ;;
+                    *) usage ;;
+                esac ;;
+            dock/status)
+                [[ $# -le 1 ]] || usage
+                controls dock status
+                controls previews status ;;
+            dock/restore|lid/status|lid/on|lid/off|lid/restore)
                 [[ $# -le 1 ]] || usage; controls "$action" "${1:-status}" ;;
             *) usage ;;
         esac
@@ -100,6 +111,7 @@ restore() {
         mv "$extPath" "$snap/extension-restored"
     fi
     controls lid undo-profile
+    controls previews undo-profile
     controls dock undo-profile
     local file name key schema before now path folder
     shopt -s nullglob
@@ -170,7 +182,9 @@ for group in "${groups[@]}"; do
             profile grid.json raccoon-lake-menu
             profile icon-size.json raccoon-lake-menu
             profile "$preload" autostart ;;
-        dock) controls dock apply "${dock_size[@]}" ;;
+        dock)
+            controls dock apply "${dock_size[@]}"
+            controls previews apply ;;
     esac
 done
 gjs -m "$root/scripts/profile.js" apply "$snap" "${groups[@]}"

@@ -128,6 +128,7 @@ mode=${1:-install}
 case $mode in
     -h|--help)
         echo './install.sh [install|check|build|status|restore|apply|appearance|dock-style|dock|shortcuts|super|lid|snipaste|popups]'
+        echo './install.sh dock previews [on|status|restore]'
         echo '选项 --dock-size 16..64 --no-lid --no-super --no-snipaste --no-popups --snipaste-file 文件'
         exit ;;
     check|build|install) if (( $# )); then shift; fi ;;

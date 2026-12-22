@@ -20,6 +20,7 @@ cd ubuntu-lake-desktop
 ./install.sh status          # 查看当前功能状态
 ./install.sh apply           # 用已部署的版本重新应用配置，不重新编译
 ./install.sh dock size 36    # 单独指定 Dock 图标大小
+./install.sh dock previews on  # 单独启用 Dock 窗口缩略图
 ./install.sh lid off         # 开盖后停用合盖保护
 ./install.sh restore         # 还原本次部署的配置和用户入口
 ```
@@ -53,12 +54,17 @@ cd ubuntu-lake-desktop
 
 保留 GNOME 浅色或深色偏好，按当前偏好选择 Yaru 紫色主题。系统切换亮暗时使用相应湖畔壁纸。Ubuntu Dock 使用底部居中、悬浮圆角和半透明背景。启动台固定在收藏前端，原有收藏顺序保持。Dock 图标默认 36 像素，优先保留已有手动尺寸。
 
+**Dock 窗口切换**　左键点击只有一个窗口的应用会直接切到该窗口。同一应用有多个窗口时，图标上方会弹出缩略图，点击即可切换，桌面保持原大小。安装、应用预设和 `dock-style` 默认启用这项设置，保留已自定义的左键行为。Win 键、Alt+Tab 和右键菜单不受这项设置影响。
+
+已有旧版部署时，拉取最新源码后可直接运行 `./scripts/desktop.sh dock previews on`，无需重新安装桌面。将 `on` 换为 `status` 或 `restore` 可以查看或还原。若此前已经启用缩略图，命令会保留该选择。
+
 用户安装后，在仓库根目录执行下列命令，或将 `./install.sh` 换为 `lake-desktop`。若新建的 `~/.local/bin` 尚未进入 PATH，可使用完整路径 `~/.local/bin/lake-desktop`。
 
 | 命令 | 用途 |
 | --- | --- |
 | `./install.sh appearance`、`./install.sh dock-style` | 单独应用外观或 Dock 样式。 |
-| `./install.sh dock status`、`./install.sh dock settings` | 查看大小、打开 Ubuntu 设置中的滑块。 |
+| `./install.sh dock status`、`./install.sh dock settings` | 查看图标大小和左键切换方式，或打开 Ubuntu 设置中的尺寸滑块。 |
+| `./install.sh dock previews on`、`./install.sh dock previews restore` | 单独启用窗口缩略图或恢复原来的左键行为。保留之后手动选择的其他模式。 |
 | `./install.sh dock size 42`、`./install.sh dock restore` | 设置 16–64 像素或还原尺寸。 |
 | `./install.sh launcher`、`./install.sh super`、`./install.sh shortcuts` | 单独配置启动台预设、Win 键、文件管理器快捷键。 |
 | `./install.sh popups apply`、`./install.sh popups status`、`./install.sh popups restore` | 安装、检查或还原 X11 弹窗助手。 |
@@ -88,7 +94,7 @@ amd64 优先复用 `~/.local/opt/snipaste/squashfs-root` 中的现有安装及�
 `lid-awake.service` 通过用户级 systemd 工作。登录期间同时覆盖接电和电池，合盖时额外阻止因空闲而挂起，开盖后释放临时限制。保留正常空闲计时、锁屏、电源键和系统级 logind 配置。网络、远程桌面服务及锁屏策略仍可能影响连接。合盖运行会耗电、发热，装包携带前请手动挂起或关机。
 
 - 修改前按项目记录原值。默认快照目录为 `~/.local/state/ubuntu-lake-desktop/`，程序和组件备份位于 `~/.local/share/ubuntu-lake-desktop/`，配置、数据和状态目录遵循 XDG。重跑不会重置后来改过的值。还原仅处理可识别的受管项，保留其他收藏、快捷键及扩展。
-- `./install.sh restore` 会一并归档用户部署及入口。`lake-desktop restore` 只还原配套配置。单独管理的合盖保护和图标大小可用 `lid restore` 和 `dock restore` 单独还原。不会卸载系统依赖。
+- `./install.sh restore` 会一并归档用户部署及入口。`lake-desktop restore` 只还原配套配置。合盖保护、图标大小和窗口缩略图如由单项命令启用，分别用 `lid restore`、`dock restore` 和 `dock previews restore` 还原。不会卸载系统依赖。
 - 正在运行的 Snipaste 会保留个人配置、历史和必要运行文件。若提示等待退出，可从托盘退出后再执行还原归档。已有外部安装保持原样。
 
 ## 独立构建及系统级 DEB
