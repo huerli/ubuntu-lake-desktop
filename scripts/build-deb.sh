@@ -18,8 +18,8 @@ install -Dm644 packaging/local.raccoon.LakeMenu.desktop "$root/usr/share/applica
 for script in desktop.sh snipaste.sh snipaste-launch.sh; do
     install -Dm755 "scripts/$script" "$dest/scripts/$script"
 done
-install -m644 scripts/snipaste-keys.js scripts/snipaste-quiet.js "$dest/scripts/"
-for file in profiles/*.json profiles/*.desktop wallpapers/*.png; do
+install -m644 scripts/snipaste-keys.js scripts/snipaste-quiet.js scripts/desktop-controls.js scripts/lid-awake.js "$dest/scripts/"
+for file in profiles/*.json profiles/*.desktop profiles/*.service wallpapers/*.png; do
     install -Dm644 "$file" "$dest/$file"
 done
 install -Dm644 README.md "$root/usr/share/doc/ubuntu-lake-desktop/README.md"
@@ -31,9 +31,9 @@ Architecture: $arch
 Section: utils
 Priority: optional
 Maintainer: Ubuntu Lake Desktop contributors <huerli@users.noreply.github.com>
-Depends: libgtk-3-0t64, libglib2.0-0t64, libgdk-pixbuf-2.0-0, libcairo2, libpango-1.0-0, libatk1.0-0t64, gsettings-desktop-schemas, libglib2.0-bin
+Depends: libgtk-3-0t64, libglib2.0-0t64, libgdk-pixbuf-2.0-0, libcairo2, libpango-1.0-0, libatk1.0-0t64, gsettings-desktop-schemas, libglib2.0-bin, gjs, util-linux
 Recommends: yaru-theme-gtk, yaru-theme-icon, gnome-shell-extension-ubuntu-dock
-Suggests: curl, gjs, gir1.2-gtk-4.0, desktop-file-utils, squashfs-tools, procps
+Suggests: curl, gir1.2-gtk-4.0, desktop-file-utils, squashfs-tools, procps
 Description: Lake launchpad and optional GNOME desktop profile for Ubuntu
  A native Rust launcher, day and night wallpapers and user-level settings.
 META

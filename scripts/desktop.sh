@@ -12,24 +12,53 @@ launch=local.raccoon.LakeMenu.desktop
 preload=local.raccoon.LakeMenu-preload.desktop
 super=false
 shortcuts=false
+lid_awake=false
+dock_size=()
+controls() { gjs -m "$root/scripts/desktop-controls.js" "$@"; }
 usage() {
-    echo "用法：desktop.sh apply [--super] [--shortcuts] 或 desktop.sh restore" >&2
+    echo "用法：desktop.sh apply [--super] [--shortcuts] [--lid-awake] [--dock-size 16..64] 或 desktop.sh restore" >&2
+    echo "      desktop.sh lid {status|on|off|restore}" >&2
+    echo "      desktop.sh dock {status|size 16..64|settings|restore}" >&2
     echo "      desktop.sh snipaste {install [AppImage]|status|quiet on|quiet off|quiet restore|menu|shortcuts|remove}" >&2
     exit 2
 }
 [[ $EUID != 0 ]] || { echo '请以桌面用户运行，不要使用 sudo。' >&2; exit 1; }
 action=${1:-}
 case $action in
+    dock|lid|apply|restore)
+        mkdir -p "$state"
+        exec 9>"$state/controls.lock"
+        flock -n 9 || { echo '已有桌面设置操作正在进行。' >&2; exit 1; }
+        ;;
+esac
+case $action in
+    dock|lid)
+        shift
+        case "$action/${1:-status}" in
+            dock/settings) [[ $# == 1 ]] || usage; exec 9>&-; exec gnome-control-center ubuntu ;;
+            dock/size) [[ $# == 2 ]] || usage; controls dock size "$2" ;;
+            dock/status|dock/restore|lid/status|lid/on|lid/off|lid/restore)
+                [[ $# -le 1 ]] || usage; controls "$action" "${1:-status}" ;;
+            *) usage ;;
+        esac
+        exit ;;
     snipaste) shift; exec "$root/scripts/snipaste.sh" "$@" ;;
     restore) [[ $# == 1 ]] || usage ;;
     apply)
         shift
-        for opt in "$@"; do
-            case $opt in
+        while (( $# )); do
+            case $1 in
                 --super) super=true ;;
                 --shortcuts) shortcuts=true ;;
+                --lid-awake) lid_awake=true ;;
+                --dock-size)
+                    [[ $# -ge 2 ]] || usage
+                    shift
+                    controls dock check "$1"
+                    dock_size=("$1") ;;
                 *) usage ;;
             esac
+            shift
         done ;;
     *) usage ;;
 esac
@@ -58,6 +87,8 @@ profile() {
 }
 restore() {
     if [[ ! -d $snap ]]; then echo '没有需要还原的配置。'; return; fi
+    controls lid undo-profile
+    controls dock undo-profile
     local file name key schema before now path folder
     shopt -s nullglob
     for file in "$snap"/*.applied; do
@@ -123,7 +154,7 @@ dock=org.gnome.shell.extensions.dash-to-dock
 if gsettings list-schemas | grep -Fx "$dock" >/dev/null; then
     setting "$dock" dock-position BOTTOM
     setting "$dock" extend-height false
-    setting "$dock" dash-max-icon-size 42
+    controls dock apply "${dock_size[@]}"
     setting "$dock" custom-theme-shrink false
     setting "$dock" custom-background-color true
     setting "$dock" background-color '#302D4D'
@@ -141,4 +172,5 @@ fi
 if $super; then
     setting org.gnome.shell.extensions.super-key overlay-key-action "$(command -v lake-launchpad)"
 fi
+if $lid_awake; then controls lid apply; fi
 echo "已应用湖畔桌面。快照保存在 $snap"

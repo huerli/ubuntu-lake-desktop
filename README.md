@@ -45,14 +45,48 @@ lake-launchpad
 /usr/share/ubuntu-lake-desktop/scripts/desktop.sh apply
 ```
 
-如需快捷键，在首次执行上面的命令时追加对应参数，可同时使用。
+如需自定义预设，在首次执行上面的命令时追加对应参数，可同时使用。
 
 | 参数 | 作用 |
 | --- | --- |
+| `--dock-size 36` | 指定底部 Dock 的图标大小。 |
+| `--lid-awake` | 为当前账号开启合盖保持运行。 |
 | `--shortcuts` | 将打开主文件夹的快捷键设为 Win + E 和 Ctrl + Alt + E。 |
 | `--super` | 单按 Win 切换启动台。先为当前用户安装并启用 [Super Key](https://extensions.gnome.org/extension/5188/super-key/) 扩展，组合键继续由 GNOME 处理。 |
 
 脚本只在缺少对应文件时写入布局预设和登录预加载入口。重新登录可启用预加载。启动台设置保存在 `~/.config/raccoon-lake-menu/`，快照保存在 `~/.local/state/ubuntu-lake-desktop/`，均遵循 XDG 目录设置。
+
+### 合盖保持运行与 Dock 图标大小
+
+若只想调整这两项，在仓库根目录运行以下命令即可。它们不要求安装启动台，也不改动壁纸、收藏或 Snipaste。使用 DEB 时把 `./scripts/desktop.sh` 换成 `/usr/share/ubuntu-lake-desktop/scripts/desktop.sh`。请在当前用户的 GNOME 会话中操作，勿用 sudo。
+
+```bash
+./scripts/desktop.sh lid on
+./scripts/desktop.sh dock size 36
+./scripts/desktop.sh lid status
+./scripts/desktop.sh dock status
+```
+
+| 目的 | 命令 |
+| --- | --- |
+| 在系统界面手动调整 | `./scripts/desktop.sh dock settings`，找到 Dock 下的 Icon Size 滑块 |
+| 精确设置 Dock 图标大小 | `./scripts/desktop.sh dock size 36`，可选 16 至 64 的整数 |
+| 还原之前的 Dock 图标大小 | `./scripts/desktop.sh dock restore` |
+| 还原合盖策略和移除保护服务 | 打开笔记本盖，运行 `./scripts/desktop.sh lid off` 或 `./scripts/desktop.sh lid restore` |
+
+**Dock** 的大小由 Ubuntu Dock 管理。初次应用桌面配置时默认使用 36 像素，已经手动设置过的尺寸会保留。传入 `--dock-size` 可以指定尺寸。还原会保留后来通过滑块改动的值。启动台网格的图标大小仍在启动台「编辑」中调整。
+
+**合盖保护** 按需启用，需要 systemd 用户服务、GNOME 会话和 GJS。接电和电池模式下都阻止合盖触发自动挂起，合盖期间也暂时抑制 GNOME 的空闲挂起。开盖后释放临时限制。脚本不更改空闲计时、锁屏、电源键、手动挂起设置或系统级 logind 配置。保护仅在登录会话中生效，合盖后仍会消耗电量。装包携带前请手动挂起或关机。
+
+启用时安装用户服务 `lid-awake.service`。状态命令会检查服务进程是否持有合盖抑制锁。已有的原版合盖服务可以继续使用，脚本只识别文件完全匹配的旧版，遇到其他同名文件会停止。还原后会把服务文件备份到 XDG 状态目录，保留后来手动改动的电源选项。
+
+也可在首次应用整套桌面时选用两项设置。
+
+```bash
+./scripts/desktop.sh apply --lid-awake --dock-size 36
+```
+
+整体 `restore` 会撤销这次桌面预设新启用的保护及尺寸设置。单独启用的保护和单独设置的尺寸由上表命令还原。相关记录保存在 `$XDG_STATE_HOME/ubuntu-lake-desktop/`，默认位于 `~/.local/state/ubuntu-lake-desktop/`。如需彻底移除，请在卸载 DEB 前按需还原这些独立设置。
 
 ## Snipaste 截图与贴图（可选）
 
@@ -115,6 +149,6 @@ sudo apt remove ubuntu-lake-desktop
 
 ## 仓库内容
 
-`launcher/` 是原生启动台源码，`profiles/` 只含通用布局和预加载入口。仓库不包含个人收藏清单、完整系统配置或第三方 GNOME 扩展。壁纸为生成式图像，截图中的应用图标归各自权利人所有。
+`launcher/` 是原生启动台源码，`profiles/` 包含通用布局、预加载入口和合盖保护服务模板。仓库不包含个人收藏清单、完整系统配置或第三方 GNOME 扩展。壁纸为生成式图像，截图中的应用图标归各自权利人所有。
 
 查看[验证记录](docs/verification.md)和[变更记录](docs/releases/UNRELEASED.md)。
