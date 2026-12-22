@@ -1,0 +1,7 @@
+{
+    "uuid": "lake-super@ubuntu-lake.local",
+    "name": "Lake Launchpad on Super",
+    "description": "Use Mutter's single Super tap to toggle the Lake launcher, leaving combinations to GNOME.",
+    "shell-version": ["46", "50"],
+    "version": 1
+}

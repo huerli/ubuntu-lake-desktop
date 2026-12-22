@@ -1,116 +1,162 @@
-// GNOME's non-interactive screenshot portal uses one flag for sound and flash.
-// Leave the native screenshot UI, portal permissions and global audio settings alone.
+// Install the matching local extension without a network prompt. A new extension
+// may not be known to the current Shell until the next login.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import System from 'system';
 
-const [action, root] = ARGV;
-const uuid = 'disable-flash@dev.gafert.org';
-const service = 'org.gnome.Shell.Extensions';
-const snapshot = GLib.build_filenamev([root, 'quiet.json']);
-const active = 1; // GNOME Shell ExtensionState.ACTIVE
-
-function call(method, timeout = 4000) {
-    const result = Gio.DBus.session.call_sync(service, '/org/gnome/Shell/Extensions',
-        service, method, new GLib.Variant('(s)', [uuid]), null,
-        Gio.DBusCallFlags.NONE, timeout, null);
-    return result.deepUnpack()[0];
+const [action, root, extensions] = ARGV;
+const local = 'snipaste-quiet@ubuntu-lake.local';
+const legacy = 'disable-flash@dev.gafert.org';
+const keys = ['enabled-extensions', 'disabled-extensions'];
+const schema = Gio.SettingsSchemaSource.get_default().lookup('org.gnome.shell', true);
+if (!keys.every(key => schema?.has_key(key))) {
+    print('当前会话缺少 GNOME 扩展设置，已跳过截图反馈设置。');
+    System.exit(0);
 }
+const shell = new Gio.Settings({settings_schema: schema});
+const snapshot = root + '/quiet.json';
+const source = extensions + '/' + local;
+const target = GLib.get_user_data_dir() + '/gnome-shell/extensions/' + local;
+const files = ['metadata.json', 'extension.js'];
+const exists = path => GLib.file_test(path, GLib.FileTest.EXISTS);
+const read = path => new TextDecoder().decode(GLib.file_get_contents(path)[1]);
+const flags = uuid => keys.map(key => shell.get_strv(key).includes(uuid));
+const equal = (a, b) => a.every((v, i) => v === b[i]);
 
-function info() {
-    const data = call('GetExtensionInfo');
-    if (!data.uuid) return null;
-    return {
-        enabled: data.enabled?.unpack() ?? data.state.unpack() === active,
-        state: data.state.unpack(),
-        error: data.error?.unpack(),
-    };
-}
-
-function status(ext) {
-    if (!ext) print('截图静音与去白闪：扩展未安装');
-    else if (ext.state === active) print('截图静音与去白闪：已生效');
-    else if (!ext.enabled) print('截图静音与去白闪：已停用');
-    else print('截图静音与去白闪：未生效，' + (ext.error || '请检查 GNOME 扩展设置'));
-}
-
-function apply(ext, enable) {
-    if (!ext && !enable) return null;
-    if (enable && new Gio.Settings({schema_id: 'org.gnome.shell'}).get_boolean('disable-user-extensions'))
-        throw new Error('GNOME 已全局禁用用户扩展，请在“扩展”中检查。');
-    let issue;
-    if (!ext) {
-        if (GLib.file_test(GLib.build_filenamev([GLib.get_user_data_dir(),
-            'gnome-shell', 'extensions', uuid]), GLib.FileTest.EXISTS))
-            throw new Error('扩展文件已存在但 GNOME 尚未加载，请重新登录后重试。');
-        print('请在 GNOME 安装提示中确认 Disable Screenshot Flash and Sound。');
-        let result;
-        try {
-            result = call('InstallRemoteExtension', 120000);
-        } catch (error) {
-            // The extensions service may disconnect just after successful installation.
-            issue = error.message;
-        }
-        if (result === 'cancelled') throw new Error('已取消扩展安装。');
-    } else if (ext.enabled !== enable) {
-        if (!call(enable ? 'EnableExtension' : 'DisableExtension'))
-            throw new Error('GNOME 拒绝切换扩展。');
+function info(uuid) {
+    try {
+        const [extension] = Gio.DBus.session.call_sync('org.gnome.Shell', '/org/gnome/Shell',
+            'org.gnome.Shell.Extensions', 'GetExtensionInfo', new GLib.Variant('(s)', [uuid]),
+            null, Gio.DBusCallFlags.NO_AUTO_START, 1500, null).deepUnpack();
+        return {state: extension.state?.unpack(), error: extension.error?.unpack()};
+    } catch {
+        return {};
     }
-    // Confirm the actual Shell state, including after a lost D-Bus reply.
-    for (let i = 0; i < 16; i++) {
-        let current;
-        try {
-            current = info();
-        } catch (error) {
-            // A lost bus owner may take a moment to reappear.
-            if (i >= 2) throw error;
-            GLib.usleep(150000);
-            continue;
-        }
-        if (current && current.enabled === enable && (current.state === active) === enable)
-            return current;
-        if (current?.error && enable) throw new Error(current.error);
-        GLib.usleep(150000);
-    }
-    throw new Error(issue || '扩展未达到预期状态，请检查 GNOME 扩展设置。');
 }
 
-function readSnapshot() {
-    if (!GLib.file_test(snapshot, GLib.FileTest.EXISTS)) return null;
-    const [, contents] = GLib.file_get_contents(snapshot);
-    const saved = JSON.parse(new TextDecoder().decode(contents));
-    if (typeof saved.before !== 'boolean' || typeof saved.applied !== 'boolean')
-        throw new Error('扩展状态记录无效，未修改设置。');
-    return saved;
+function status(uuid) {
+    const [enabled, disabled] = flags(uuid);
+    let {state, error} = info(uuid);
+    if (enabled && !disabled && state === 2 && action === 'on') {
+        // A known extension can take a moment to process the settings change.
+        for (let i = 0; i < 8 && state === 2; i++) {
+            GLib.usleep(100000);
+            ({state, error} = info(uuid));
+        }
+    }
+    let message;
+    if (!enabled || disabled) message = '已停用或未安装';
+    else if (schema.has_key('disable-user-extensions') && shell.get_boolean('disable-user-extensions')) message = '用户扩展被全局禁用，未生效';
+    else if (state === 1) message = '已生效';
+    else if (error || state === 4) message = '未生效，' + (error || '版本不兼容');
+    else if (uuid === local && !exists(target + '/extension.js')) message = '文件缺失，请执行 quiet on';
+    else message = '已登记，尚未生效，请下次登录 GNOME 后检查';
+    print('GNOME 全屏截图静音与去白闪：' + message);
+    if (GLib.getenv('XDG_SESSION_TYPE') === 'x11')
+        print('Snipaste 在 X11 下直接取图时不触发 GNOME 的快门声和白闪。');
+}
+
+function setFlags(uuid, desired, original = []) {
+    // Never restore an entire list: other extensions can change independently.
+    shell.delay();
+    keys.forEach((key, i) => {
+        const current = shell.get_strv(key);
+        if (current.includes(uuid) === desired[i]) return;
+        const next = current.filter(id => id !== uuid);
+        if (desired[i]) next.splice(original[i]?.index ?? next.length, 0, uuid);
+        if (original[i]?.inherited && next.length === shell.get_default_value(key).deepUnpack().length &&
+            equal(next, shell.get_default_value(key).deepUnpack())) {
+            shell.reset(key);
+        } else if (!shell.set_strv(key, next)) {
+            throw new Error('GNOME 扩展设置已被锁定');
+        }
+    });
+    shell.apply();
+    Gio.Settings.sync();
+}
+
+function sameFiles() {
+    return files.every(name => exists(target + '/' + name) &&
+        read(target + '/' + name) === read(source + '/' + name));
+}
+
+function installFiles() {
+    if (exists(target)) {
+        if (!sameFiles()) throw new Error('扩展目录已有不同内容，已保留 ' + target);
+        return false;
+    }
+    if (GLib.mkdir_with_parents(target, 0o700) !== 0)
+        throw new Error('无法创建扩展目录 ' + target);
+    try {
+        for (const name of files)
+            GLib.file_set_contents(target + '/' + name, read(source + '/' + name));
+    } catch (error) {
+        removeFiles();
+        throw error;
+    }
+    return true;
+}
+
+function removeFiles() {
+    for (const name of files) GLib.unlink(target + '/' + name);
+    GLib.rmdir(target);
 }
 
 function main() {
-    if (action === 'status') return status(info());
-    const saved = readSnapshot();
+    let saved = exists(snapshot) ? JSON.parse(read(snapshot)) : null;
+    // Older releases saved only the enabled state of the remote extension.
+    if (saved && !saved.uuid && typeof saved.before === 'boolean' && typeof saved.applied === 'boolean') {
+        saved = {uuid: legacy, before: [saved.before, !saved.before],
+            applied: [saved.applied, !saved.applied]};
+    }
+    if (saved && (![local, legacy].includes(saved.uuid) ||
+        ![saved.before, saved.applied].every(v => Array.isArray(v) && v.length === 2 &&
+            v.every(b => typeof b === 'boolean'))))
+        throw new Error('扩展状态记录无效，未修改设置。');
+    const uuid = saved?.uuid ?? (info(legacy).state === 1 ? legacy : local);
+    const current = flags(uuid);
+    // A user may have disabled the extension directly in GNOME, even after
+    // an earlier restore. Only an explicit "quiet on" overrides this choice.
+    if (action === 'status' || (action === 'defaults' &&
+        (saved || current[1] || (uuid === local && exists(target) && !current[0]))))
+        return status(uuid);
     if (action === 'restore') {
-        if (!saved) {
-            print('没有需要还原的截图反馈设置。');
-            return;
-        }
-        if (saved.before !== saved.applied) {
-            const ext = info();
-            if (ext && ext.enabled === saved.applied)
-                status(apply(ext, saved.before));
-            else
-                print('保留后来手动变更的扩展状态。');
+        if (!saved) return;
+        if (equal(current, saved.applied)) {
+            setFlags(uuid, saved.before, saved.original);
+            if (uuid === local && saved.created && !saved.before[0] && sameFiles()) removeFiles();
+        } else {
+            print('保留后来手动变更的扩展状态。');
         }
         Gio.File.new_for_path(snapshot).delete(null);
         return;
     }
-    const ext = info();
-    if (action === 'defaults' && saved) return status(ext);
-    if (!['defaults', 'on', 'off'].includes(action))
-        throw new Error('请指定 on、off 或 restore。');
+    if (!['defaults', 'on', 'off'].includes(action)) throw new Error('请指定 on、off 或 restore。');
     const enable = action !== 'off';
-    const before = saved?.before ?? ext?.enabled ?? false;
-    const current = apply(ext, enable);
-    GLib.file_set_contents(snapshot, JSON.stringify({before, applied: enable}) + '\n');
-    status(current);
+    const applied = [enable, !enable];
+    const original = saved?.original ?? keys.map(key => ({
+        index: shell.get_strv(key).indexOf(uuid),
+        inherited: shell.get_user_value(key) === null,
+    }));
+    let created = false;
+    if (enable && uuid === local) {
+        const [, output] = GLib.spawn_command_line_sync('gnome-shell --version');
+        const version = new TextDecoder().decode(output).match(/\d+/)?.[0];
+        if (!JSON.parse(read(source + '/metadata.json'))['shell-version'].includes(version))
+            throw new Error('暂不支持 GNOME ' + version + '，已跳过。');
+        created = installFiles();
+    }
+    try {
+        setFlags(uuid, applied);
+        GLib.file_set_contents(snapshot, JSON.stringify({uuid, before: saved?.before ?? current, original,
+            applied, created: created || saved?.created || false}) + '\n');
+    } catch (error) {
+        if (created) removeFiles();
+        shell.revert();
+        setFlags(uuid, current, original);
+        throw error;
+    }
+    status(uuid);
 }
 
 try {

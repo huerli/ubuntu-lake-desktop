@@ -200,6 +200,8 @@ impl Pad {
         let sizes = size::SizeControls::new(compact, w, bounds.limit(grid.shape.get()));
         foot.pack_end(&sizes.bar, false, false, 0);
         let scale = win.scale_factor().max(1);
+        let apps = Catalog::load();
+        let pins = read_pins(&apps);
         let pad = Rc::new(Self {
             win,
             entry,
@@ -208,8 +210,8 @@ impl Pad {
             stack,
             pager,
             status,
-            apps: RefCell::new(Catalog::load()),
-            pins: RefCell::new(read_pins()),
+            apps: RefCell::new(apps),
+            pins: RefCell::new(pins),
             tiles: Default::default(),
             buttons: Default::default(),
             page: Cell::new(0),
@@ -322,6 +324,14 @@ impl Pad {
         });
         let weak = Rc::downgrade(self);
         self.win.connect_key_press_event(move |_, ev| {
+            // GNOME handles global shortcuts. Do not turn modified arrows or
+            // Page Up/Down into launcher navigation or dispatch a shortcut twice.
+            use gdk::ModifierType as M;
+            if ev.state().intersects(
+                M::CONTROL_MASK | M::MOD1_MASK | M::MOD4_MASK | M::SUPER_MASK | M::META_MASK,
+            ) {
+                return Proceed;
+            }
             weak.upgrade().map_or(Proceed, |p| p.key(ev.keyval()))
         });
         let weak = Rc::downgrade(self);
@@ -654,7 +664,7 @@ impl Pad {
                 let f = match a.id.as_str() {
                     "chatgpt" => 0.97,
                     "org.gnome.Settings" => 0.94,
-                    "org.gnome.Ptyxis" => 0.87,
+                    "org.gnome.Ptyxis" | "org.gnome.Terminal" => 0.87,
                     "snap-store_snap-store" => 0.89,
                     _ => 0.79,
                 };
@@ -1007,10 +1017,29 @@ impl Pad {
 }
 // Only send an activation message if a primary instance already exists.
 // Do not load GTK or enumerate apps in the short-lived secondary process.
-fn signal_running() -> bool {
+fn signal_running(preload: bool) -> bool {
     let Ok(bus) = gio::bus_get_sync(gio::BusType::Session, None::<&gio::Cancellable>) else {
         return false;
     };
+    if preload {
+        // An autostart may run after a manual launch. Do not toggle it,
+        // or try to claim its D-Bus name as a second service.
+        return bus
+            .call_sync(
+                Some("org.freedesktop.DBus"),
+                "/org/freedesktop/DBus",
+                "org.freedesktop.DBus",
+                "NameHasOwner",
+                Some(&(ID,).to_variant()),
+                None,
+                gio::DBusCallFlags::NO_AUTO_START,
+                1500,
+                None::<&gio::Cancellable>,
+            )
+            .ok()
+            .and_then(|v| v.get::<(bool,)>())
+            == Some((true,));
+    }
     let args = glib::Variant::tuple_from_iter([glib::VariantDict::new(None).end()]);
     match bus.call_sync(
         Some(ID),
@@ -1030,14 +1059,12 @@ fn signal_running() -> bool {
 
 fn main() -> glib::ExitCode {
     let preload = env::args().any(|s| s == "--preload");
-    if !preload && signal_running() {
+    if signal_running(preload) {
         return glib::ExitCode::SUCCESS;
     }
-    let backend = env::var_os("GDK_BACKEND");
+    // Let GTK choose the session backend and respect explicit GDK_BACKEND.
+    // A Wayland session with XWayland also exports DISPLAY.
     let render = env::var_os("GDK_RENDERING");
-    if env::var_os("DISPLAY").is_some() {
-        env::set_var("GDK_BACKEND", "x11,wayland")
-    }
     if render.is_none() {
         env::set_var("GDK_RENDERING", "image")
     }
@@ -1052,11 +1079,6 @@ fn main() -> glib::ExitCode {
         },
     );
     app.connect_startup(move |a| {
-        if let Some(b) = &backend {
-            env::set_var("GDK_BACKEND", b)
-        } else {
-            env::remove_var("GDK_BACKEND")
-        }
         if render.is_none() {
             env::remove_var("GDK_RENDERING")
         }

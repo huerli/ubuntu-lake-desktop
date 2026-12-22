@@ -1,5 +1,6 @@
 use crate::data::*;
 use gtk::{gio, glib, prelude::*};
+use pinyin::ToPinyin;
 use std::{collections::HashSet, fs, io, path::PathBuf};
 use unicode_normalization::UnicodeNormalization;
 
@@ -38,6 +39,39 @@ pub struct Catalog {
 pub fn norm(s: &str) -> String {
     s.trim().nfkc().collect::<String>().to_lowercase()
 }
+// Build both forms once per catalog refresh, including third-party names.
+// Keep non-Han characters so mixed names like "WPS文档" match "wpswd".
+fn add_pinyin(index: &mut String, names: &str) {
+    for word in names.split_whitespace().filter(|w| !w.is_ascii()) {
+        let mut full = String::new();
+        let mut initials = String::new();
+        for ch in word.chars() {
+            if let Some(py) = ch.to_pinyin() {
+                full.push_str(py.plain());
+                initials.push_str(py.first_letter());
+            } else {
+                full.push(ch);
+                initials.push(ch);
+            }
+        }
+        if full != word {
+            index.push(' ');
+            index.push_str(&full);
+            index.push(' ');
+            index.push_str(&initials);
+        }
+    }
+}
+// GDesktopAppInfo drops translations outside the current locale. Read the
+// Chinese label from the original file when building the search index.
+fn chinese_name(info: &gio::DesktopAppInfo) -> Option<glib::GString> {
+    let file = glib::KeyFile::new();
+    file.load_from_file(info.filename()?, glib::KeyFileFlags::KEEP_TRANSLATIONS)
+        .ok()?;
+    file.string("Desktop Entry", "Name[zh_CN]")
+        .or_else(|_| file.string("Desktop Entry", "Name[zh]"))
+        .ok()
+}
 fn section(id: &str, cats: &str) -> usize {
     if let Some(i) = KNOWN.iter().position(|group| group.contains(&id)) {
         return i;
@@ -61,12 +95,32 @@ fn section(id: &str, cats: &str) -> usize {
 fn prefs() -> PathBuf {
     glib::user_config_dir().join("raccoon-lake-menu/favorites.json")
 }
-pub fn read_pins() -> Vec<String> {
+pub fn read_pins(catalog: &Catalog) -> Vec<String> {
     let mut seen = HashSet::new();
     fs::read(prefs())
         .ok()
         .and_then(|s| serde_json::from_slice::<Vec<String>>(&s).ok())
-        .unwrap_or_else(|| DEFAULT.iter().map(|s| s.to_string()).collect())
+        .unwrap_or_else(|| {
+            DEFAULT
+                .iter()
+                .map(|&id| {
+                    // Choose the installed Ubuntu equivalent only for fresh profiles.
+                    let fallback = match id {
+                        "org.gnome.Ptyxis" => "org.gnome.Terminal",
+                        "net.nokyan.Resources" => "org.gnome.SystemMonitor",
+                        "firefox_firefox" => "firefox",
+                        _ => return id.to_string(),
+                    };
+                    let installed = |key: &str| catalog.apps.iter().any(|a| a.id == key);
+                    if !installed(id) && installed(fallback) {
+                        fallback
+                    } else {
+                        id
+                    }
+                    .to_string()
+                })
+                .collect()
+        })
         .into_iter()
         .filter(|x| seen.insert(x.clone()))
         .collect()
@@ -74,9 +128,7 @@ pub fn read_pins() -> Vec<String> {
 pub fn write_pins(pins: &[String]) -> io::Result<()> {
     let p = prefs();
     fs::create_dir_all(p.parent().unwrap())?;
-    let temp = p.with_extension(format!("{}.tmp", std::process::id()));
-    fs::write(&temp, serde_json::to_vec(pins)?)?;
-    fs::rename(temp, p)
+    glib::file_set_contents(p, &serde_json::to_vec(pins)?).map_err(io::Error::other)
 }
 fn places() -> Vec<Place> {
     use glib::UserDirectory::*;
@@ -125,7 +177,12 @@ impl Catalog {
                 .unwrap_or(&display)
                 .to_string();
             let key = norm(&info.name());
-            let search = norm(&format!("{title} {display} {key} {names} {id}"));
+            // The base Name is often English even on a Chinese desktop.
+            let base = info.string("Name").unwrap_or_default();
+            let chinese = chinese_name(&info).unwrap_or_default();
+            let labels = norm(&format!("{title} {display} {key} {names} {base} {chinese}"));
+            let mut search = format!("{labels} {}", norm(&id));
+            add_pinyin(&mut search, &labels);
             let extra = norm(&format!(
                 "{} {}",
                 info.keywords().join(" "),
@@ -143,7 +200,7 @@ impl Catalog {
                 section,
             });
         }
-        apps.sort_by_cached_key(|a| norm(&a.display));
+        apps.sort_by_cached_key(|a| (norm(&a.display), a.id.clone()));
         let places = places();
         let mut groups: [Vec<Tile>; 5] = Default::default();
         for (i, app) in apps.iter().enumerate() {

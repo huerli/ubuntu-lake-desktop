@@ -1,14 +1,15 @@
 [Unit]
 Description=Ubuntu Lake Desktop - keep running with the lid closed
 PartOf=graphical-session.target
-After=graphical-session-pre.target
+After=graphical-session-pre.target gnome-session-initialized.target
 StartLimitIntervalSec=0
 
 [Service]
-Type=exec
+Type=notify
 ExecStart=/usr/bin/gjs -m "%E/ubuntu-lake-desktop/lid-awake.js"
 Restart=on-failure
-RestartSec=5
+RestartSec=2s
+TimeoutStartSec=20s
 NoNewPrivileges=yes
 
 [Install]

@@ -1,0 +1,7 @@
+{
+    "uuid": "snipaste-quiet@ubuntu-lake.local",
+    "name": "Lake Desktop – Quiet screenshots",
+    "description": "Skip the flash and shutter sound on non-interactive full-screen D-Bus screenshots. The Print Screen UI and screenshot permissions are unchanged.",
+    "shell-version": ["46", "50"],
+    "version": 1
+}

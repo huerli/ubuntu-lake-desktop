@@ -1,154 +1,105 @@
 # Ubuntu Lake Desktop · 湖畔桌面
 
-为 Ubuntu 26.04 GNOME 准备的桌面配置和 Rust / GTK 3 应用启动台。可以只运行启动台，也可以套用日夜壁纸、紫色主题和底部居中的 Dock。
+## 快速开始
+
+在 Ubuntu 24.04 LTS 或 26.04 LTS 的 GNOME 桌面中，以日常登录账号打开终端。首次获取源码需要 Git。
+
+```bash
+git clone https://github.com/huerli/ubuntu-lake-desktop.git
+cd ubuntu-lake-desktop
+./install.sh
+```
+
+已有源码时在仓库根目录运行 `./install.sh` 即可。脚本检测系统、架构、GNOME、会话及已有扩展。仅在缺少依赖时通过 sudo 调用 APT。首次编译需要访问 Cargo 仓库，首次获取 Snipaste 需要访问官网。**请勿用 sudo 运行整个脚本。**
+
+安装会从源码构建 Rust 启动台和 X11 助手，生成并核对本机 DEB，然后解包到当前用户目录，应用日夜壁纸、Dock、快捷键、预加载、Snipaste 与合盖保护，并显示实际状态。不会重启、注销或重载 GNOME Shell。首次添加的扩展可能在下次正常登录后才生效。X11 可在本次登录期间使用临时单键助手。
+
+```bash
+./install.sh check           # 只查看环境、现有扩展和缺少的依赖
+./install.sh build           # 安装缺少的依赖，生成 dist/ 下的本机 DEB
+./install.sh status          # 查看当前功能状态
+./install.sh apply           # 用已部署的版本重新应用配置，不重新编译
+./install.sh dock size 36    # 单独指定 Dock 图标大小
+./install.sh lid off         # 开盖后停用合盖保护
+./install.sh restore         # 还原本次部署的配置和用户入口
+```
+
+可在首次安装时组合使用 `--no-super`、`--no-snipaste`、`--no-popups`、`--no-lid` 跳过相应功能。再次执行时这些选项只跳过配置，已启用的功能可按下文单独关闭。`--dock-size 36` 指定首次应用的尺寸。`--snipaste-file 文件路径` 可使用已下载的同版本官方 AppImage。
+
+## 使用启动台
 
 <p align="center"><img src="preview/launcher.png" width="680" alt="湖畔启动台的搜索框、应用网格和分类文件夹"></p>
+
+| 快捷键 | 操作 |
+| --- | --- |
+| 单按左 Win | 切换 Rust 启动台。位于 GNOME 概览时先退出概览。 |
+| Win + E、Ctrl + Alt + E | 打开主文件夹，启动台显示时也可使用。 |
+| 方向键、Enter、Esc | 选择、打开、返回上一级或收起。 |
+| Page Up、Page Down、滚轮 | 翻页。 |
+| Ctrl + Alt + A、Ctrl + Alt + S | 分别调用 Snipaste 截图、贴图。 |
+| Print Screen | 保留 GNOME 系统截图入口。 |
+
+- 在搜索框输入中文、拼音全拼、首字母或英文。常用应用和分类文件夹在前，其余应用排序后自动补位。右键可调整常用项。
+- 点「编辑」设置图标大小和每页行列数，首次预设为 5 行 × 6 列、48 像素。图标可选 48–96 像素，可用空间较小时上限随屏幕调整。已有布局保留在 `~/.config/raccoon-lake-menu/`。
+- 启动台使用会话 D-Bus 单实例，登录时预加载。运行 `lake-launchpad` 可直接切换，运行 `gapplication action local.raccoon.LakeMenu quit` 退出后台进程。下次启动或登录时会再次运行。
+- 内置扩展接收 Mutter 的单键事件，组合键交给 GNOME。默认停用可能争用 Win 的 ArcMenu 和旧 Super Key 扩展，保留原配置供还原。全局关闭用户扩展时尊重该设置。Wayland 首次登录前可先点 Dock 中的启动台图标。
+- 文件快捷键合并到 GNOME 的「主文件夹」。安装程序检查系统和自定义按键，遇到其他绑定会提示并保留原用途。Snipaste 的两条绑定冲突时该组件停止安装，其他组件仍可使用。
+
+## 外观和单项设置
 
 | 晨景 | 夜景 |
 | --- | --- |
 | ![湖畔晨景](wallpapers/Lake-Dawn.png) | ![湖畔夜景](wallpapers/Lake-Night.png) |
 
-## 使用启动台
+保留 GNOME 浅色或深色偏好，按当前偏好选择 Yaru 紫色主题。系统切换亮暗时使用相应湖畔壁纸。Ubuntu Dock 使用底部居中、悬浮圆角和半透明背景。启动台固定在收藏前端，原有收藏顺序保持。Dock 图标默认 36 像素，优先保留已有手动尺寸。
 
-- 输入应用名称或内置的中文、拼音别名。方向键选择，回车打开，Esc 返回或收起。
-- 用滚轮、翻页按钮或 Page Up / Page Down 浏览。常用应用和分类文件夹排在前面，其余应用依次补位。
-- 点右上角「编辑」调整常用应用、每页行列数和图标大小。图标支持 48–96 像素，空间不足时会限制上限。
-- 桌面预设为 5 行 × 6 列、48 像素。启动台根据可用空间适配，小屏上可能显示更少的行列。
-- 启动台使用会话 D-Bus 维持单实例。再次运行可切换显示状态，登录时预加载能减少首次打开的等待。
+用户安装后，在仓库根目录执行下列命令，或将 `./install.sh` 换为 `lake-desktop`。若新建的 `~/.local/bin` 尚未进入 PATH，可使用完整路径 `~/.local/bin/lake-desktop`。
 
-## 从源码运行
-
-目标环境为 Ubuntu 26.04、GNOME 50。构建需要 Rust、Cargo、GTK 3 开发包和 C 工具链。首次构建会下载 Cargo.lock 中的依赖。
-
-```bash
-sudo apt install build-essential pkg-config libgtk-3-dev rustc cargo
-./start.sh
-```
-
-## 构建并安装
-
-在仓库根目录运行。下例适用于 amd64，其他架构请使用实际生成的文件名。
-
-```bash
-./scripts/build-deb.sh
-sudo apt install ./dist/ubuntu-lake-desktop_1.2.1_amd64.deb
-lake-launchpad
-```
-
-安装包提供程序、应用菜单入口、图标、壁纸和配置脚本。安装时不会写入用户配置。若当前会话已有同名启动台，先运行 `gapplication action local.raccoon.LakeMenu quit` 退出原进程，再启动新版本。同名的用户级桌面入口会优先于系统入口。
-
-## 可选桌面配置
-
-在已登录的 GNOME 会话中以普通用户运行。需要 Yaru 紫色主题，Dock 样式依赖 Ubuntu Dock。脚本会保留现有 Dock 收藏，把尚未固定的启动台放在首位，并隐藏原来的应用网格按钮。日夜壁纸随系统亮暗偏好切换。
-
-```bash
-/usr/share/ubuntu-lake-desktop/scripts/desktop.sh apply
-```
-
-如需自定义预设，在首次执行上面的命令时追加对应参数，可同时使用。
-
-| 参数 | 作用 |
+| 命令 | 用途 |
 | --- | --- |
-| `--dock-size 36` | 指定底部 Dock 的图标大小。 |
-| `--lid-awake` | 为当前账号开启合盖保持运行。 |
-| `--shortcuts` | 将打开主文件夹的快捷键设为 Win + E 和 Ctrl + Alt + E。 |
-| `--super` | 单按 Win 切换启动台。先为当前用户安装并启用 [Super Key](https://extensions.gnome.org/extension/5188/super-key/) 扩展，组合键继续由 GNOME 处理。 |
+| `./install.sh appearance`、`./install.sh dock-style` | 单独应用外观或 Dock 样式。 |
+| `./install.sh dock status`、`./install.sh dock settings` | 查看大小、打开 Ubuntu 设置中的滑块。 |
+| `./install.sh dock size 42`、`./install.sh dock restore` | 设置 16–64 像素或还原尺寸。 |
+| `./install.sh launcher`、`./install.sh super`、`./install.sh shortcuts` | 单独配置启动台预设、Win 键、文件管理器快捷键。 |
+| `./install.sh popups apply`、`./install.sh popups status`、`./install.sh popups restore` | 安装、检查或还原 X11 弹窗助手。 |
+| `./install.sh lid on`、`./install.sh lid status` | 开启或检查合盖保护及 logind 抑制锁。 |
+| `./install.sh lid off`、`./install.sh lid restore` | 开盖后停用服务和登录自启，或还原并归档服务文件。 |
 
-脚本只在缺少对应文件时写入布局预设和登录预加载入口。重新登录可启用预加载。启动台设置保存在 `~/.config/raccoon-lake-menu/`，快照保存在 `~/.local/state/ubuntu-lake-desktop/`，均遵循 XDG 目录设置。
+## Snipaste 和弹窗
 
-### 合盖保持运行与 Dock 图标大小
-
-若只想调整这两项，在仓库根目录运行以下命令即可。它们不要求安装启动台，也不改动壁纸、收藏或 Snipaste。使用 DEB 时把 `./scripts/desktop.sh` 换成 `/usr/share/ubuntu-lake-desktop/scripts/desktop.sh`。请在当前用户的 GNOME 会话中操作，勿用 sudo。
-
-```bash
-./scripts/desktop.sh lid on
-./scripts/desktop.sh dock size 36
-./scripts/desktop.sh lid status
-./scripts/desktop.sh dock status
-```
-
-| 目的 | 命令 |
-| --- | --- |
-| 在系统界面手动调整 | `./scripts/desktop.sh dock settings`，找到 Dock 下的 Icon Size 滑块 |
-| 精确设置 Dock 图标大小 | `./scripts/desktop.sh dock size 36`，可选 16 至 64 的整数 |
-| 还原之前的 Dock 图标大小 | `./scripts/desktop.sh dock restore` |
-| 还原合盖策略和移除保护服务 | 打开笔记本盖，运行 `./scripts/desktop.sh lid off` 或 `./scripts/desktop.sh lid restore` |
-
-**Dock** 的大小由 Ubuntu Dock 管理。初次应用桌面配置时默认使用 36 像素，已经手动设置过的尺寸会保留。传入 `--dock-size` 可以指定尺寸。还原会保留后来通过滑块改动的值。启动台网格的图标大小仍在启动台「编辑」中调整。
-
-**合盖保护** 按需启用，需要 systemd 用户服务、GNOME 会话和 GJS。接电和电池模式下都阻止合盖触发自动挂起，合盖期间也暂时抑制 GNOME 的空闲挂起。开盖后释放临时限制。脚本不更改空闲计时、锁屏、电源键、手动挂起设置或系统级 logind 配置。保护仅在登录会话中生效，合盖后仍会消耗电量。装包携带前请手动挂起或关机。
-
-启用时安装用户服务 `lid-awake.service`。状态命令会检查服务进程是否持有合盖抑制锁。已有的原版合盖服务可以继续使用，脚本只识别文件完全匹配的旧版，遇到其他同名文件会停止。还原后会把服务文件备份到 XDG 状态目录，保留后来手动改动的电源选项。
-
-也可在首次应用整套桌面时选用两项设置。
+amd64 优先复用 `~/.local/opt/snipaste/squashfs-root` 中的现有安装及原登录项，保留已有 Alt+A。全新安装从[官网](https://www.snipaste.com/download.html)下载 2.11.3 x86_64，校验固定 SHA-256 后解包运行，无需 FUSE。仓库和 DEB 不含第三方应用。其他架构跳过该组件。
 
 ```bash
-./scripts/desktop.sh apply --lid-awake --dock-size 36
+./install.sh snipaste install      # 也可在后面指定同版本 AppImage
+./install.sh snipaste shortcuts    # 打开 GNOME 键盘设置
+./install.sh snipaste menu         # 打开托盘菜单
+./install.sh snipaste status
+./install.sh snipaste quiet on     # 可换成 off 或 restore
+./install.sh snipaste restore
 ```
 
-整体 `restore` 会撤销这次桌面预设新启用的保护及尺寸设置。单独启用的保护和单独设置的尺寸由上表命令还原。相关记录保存在 `$XDG_STATE_HOME/ubuntu-lake-desktop/`，默认位于 `~/.local/state/ubuntu-lake-desktop/`。如需彻底移除，请在卸载 DEB 前按需还原这些独立设置。
+- GNOME「设置 → 键盘 → 自定义快捷键」可修改截图、贴图。安装后保留手动调整。Wayland 可能要求截图授权。
+- 自动匹配 GNOME 46 或 50，优先复用已生效的旧静音扩展，否则使用内置扩展。扩展关闭第三方全屏截图接口的快门声和白闪，其他使用该接口的程序也受影响。保留 Print Screen、截图授权和其他提示音。Snipaste 自身的复制、保存提示由其首选项管理。
+- X11 应用菜单占用键盘时，助手为默认截图按键及已配置的旧 Alt+A 补发一次请求。遇到按 Alt 就收起的菜单，可在菜单打开时使用 Ctrl+Print Screen。只对能确认的菜单在截图界面就绪后释放抓取。关闭对应的快捷键也会停用其补救路径。
+- 钉钉助手只修正与聊天窗口关联、尺寸为 400 × 450 的已读和未读名单位置，按所在显示器的可用区域校正越界。Wayland 下自动跳过两项 X11 助手。
 
-## Snipaste 截图与贴图（可选）
+## 合盖保护和还原
 
-在 Ubuntu 26.04 的 GNOME 桌面中，以普通用户安装 [Snipaste 2.11.3 官方 Linux 版](https://www.snipaste.com/download.html)。仅支持 x86_64。应用在用户目录运行，无需 FUSE。安装会为当前账号添加应用菜单、登录自启和两条快捷键，默认关闭第三方截图的快门声和白闪。此功能独立于壁纸和 Dock 预设，可以单独安装和移除。
+`lid-awake.service` 通过用户级 systemd 工作。登录期间同时覆盖接电和电池，合盖时额外阻止因空闲而挂起，开盖后释放临时限制。保留正常空闲计时、锁屏、电源键和系统级 logind 配置。网络、远程桌面服务及锁屏策略仍可能影响连接。合盖运行会耗电、发热，装包携带前请手动挂起或关机。
+
+- 修改前按项目记录原值。默认快照目录为 `~/.local/state/ubuntu-lake-desktop/`，程序和组件备份位于 `~/.local/share/ubuntu-lake-desktop/`，配置、数据和状态目录遵循 XDG。重跑不会重置后来改过的值。还原仅处理可识别的受管项，保留其他收藏、快捷键及扩展。
+- `./install.sh restore` 会一并归档用户部署及入口。`lake-desktop restore` 只还原配套配置。单独管理的合盖保护和图标大小可用 `lid restore` 和 `dock restore` 单独还原。不会卸载系统依赖。
+- 正在运行的 Snipaste 会保留个人配置、历史和必要运行文件。若提示等待退出，可从托盘退出后再执行还原归档。已有外部安装保持原样。
+
+## 独立构建及系统级 DEB
+
+`./start.sh` 仅从源码运行启动台，需要 Cargo、Rust 1.75 及以上、GTK 3.24 开发包和 C 工具链。单独打包可用 `./install.sh build`。若选择系统级安装，请在目标版本重新构建，使用实际生成的文件名，避免与用户级安装混用。
 
 ```bash
-sudo apt install curl gjs gir1.2-gtk-4.0 desktop-file-utils squashfs-tools procps
-./scripts/desktop.sh snipaste install
+./install.sh build
+sudo apt install ./dist/ubuntu-lake-desktop_1.3.0_amd64.deb
+lake-desktop apply
+# 卸载前执行 lake-desktop restore，再执行 sudo apt remove ubuntu-lake-desktop
 ```
 
-也可以使用已下载的同版本官方 AppImage，安装脚本会先校验 SHA-256。使用 DEB 时，把下方命令中的 `./scripts/desktop.sh` 换成 `/usr/share/ubuntu-lake-desktop/scripts/desktop.sh`。
-
-```bash
-./scripts/desktop.sh snipaste install ~/Downloads/Snipaste-2.11.3-x86_64.AppImage
-```
-
-| 默认按键 | 操作 |
-| --- | --- |
-| Ctrl + Alt + A | 框选截图。Wayland 首次使用时，请在 GNOME 提示中决定是否允许截图。 |
-| Ctrl + Alt + S | 把剪贴板中的图片或文字贴到屏幕上。 |
-| Print Screen | 保留 GNOME 自带截图。 |
-
-- 按 Win 搜索 Snipaste、截图、贴图、jietu 或 tietu。点图标打开 Snipaste 菜单，可进入首选项。快捷键在后台程序退出后也能自动启动它。
-- 在「设置 → 键盘 → 查看及自定义快捷键 → 自定义快捷键」修改两条 Snipaste 绑定。安装前检查常用系统键位和已有自定义快捷键，如有冲突会停止。重复安装保留手动调整。
-- 可执行 `./scripts/desktop.sh snipaste status` 检查绑定，`snipaste shortcuts` 打开系统键盘设置，`snipaste menu` 打开托盘菜单。后两项同样使用 `./scripts/desktop.sh` 前缀。
-- 移除前从系统托盘退出 Snipaste，再运行 `./scripts/desktop.sh snipaste remove`。只撤下本集成管理的快捷键和入口，安装文件备份到 XDG 数据目录的 `ubuntu-lake-desktop/snipaste-removed.*`。个人配置和历史记录保留在 `~/.snipaste/`。卸载 DEB 前可以先移除此集成。
-
-仓库和 DEB 只提供集成脚本。第三方软件按需从官方站点获取，使用前请查看其[许可说明](https://www.snipaste.com/)。命令行为参考 [Snipaste 官方文档](https://github.com/Snipaste/feedback/wiki/Command-Line-Options)。
-
-### 关闭截图快门声和白闪
-
-安装 Snipaste 时，脚本会检查 GNOME 扩展 [Disable Screenshot Flash and Sound](https://extensions.gnome.org/extension/10009/disable-screenshot-flash-and-sound/)。首次安装扩展时，请在 GNOME 对话框中确认。已经安装的扩展直接复用。取消安装或暂时无法连接扩展站时，截图与贴图仍可使用。
-
-旧版用户可以在仓库根目录单独补上此设置，无需重装 Snipaste。
-
-```bash
-./scripts/desktop.sh snipaste quiet on
-./scripts/desktop.sh snipaste status
-```
-
-| 命令（接在 `./scripts/desktop.sh snipaste` 后） | 作用 |
-| --- | --- |
-| `quiet on` | 关闭快门声与白闪。确认扩展处于活动状态后才报告已生效。 |
-| `quiet off` | 停用扩展，恢复 GNOME 默认截图反馈。 |
-| `quiet restore` | 还原首次接管前的启用状态，清除该项记录。 |
-
-扩展针对 GNOME 的全屏截图接口，其他使用同一接口的工具也会受影响。系统提示音、原生 Print Screen 快捷键和截图授权提示不变。Snipaste 自己在复制或保存时发出的声音由其首选项管理。
-
-脚本把原有启用状态和最近一次设置保存在 `$XDG_DATA_HOME/ubuntu-lake-desktop/snipaste/quiet.json`（数据目录默认为 `~/.local/share`）。重新安装时保留已记录的选择。移除 Snipaste 集成时自动执行 `quiet restore`，保留后来在 GNOME 中手动改动的状态。新下载的扩展在还原时只停用，文件仍留在用户目录中。扩展代码由 GNOME 管理，不打入 DEB 或仓库。
-
-## 还原与卸载
-
-切换参数前先还原。使用过 Super Key 时，先还原再卸载扩展。脚本逐项检查当前值，保留应用预设后又改过的项目。Dock 收藏按整张列表比较，若后来改过列表，卸载后可手动取消固定启动台。
-
-```bash
-/usr/share/ubuntu-lake-desktop/scripts/desktop.sh restore
-gapplication action local.raccoon.LakeMenu quit  # 仅在启动台运行时执行
-sudo apt remove ubuntu-lake-desktop
-```
-
-## 仓库内容
-
-`launcher/` 是原生启动台源码，`profiles/` 包含通用布局、预加载入口和合盖保护服务模板。仓库不包含个人收藏清单、完整系统配置或第三方 GNOME 扩展。壁纸为生成式图像，截图中的应用图标归各自权利人所有。
-
-查看[验证记录](docs/verification.md)和[变更记录](docs/releases/UNRELEASED.md)。
+详见[兼容清单](docs/compatibility.md)、[验证记录](docs/verification.md)和[变更记录](docs/releases/UNRELEASED.md)。

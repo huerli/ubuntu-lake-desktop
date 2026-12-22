@@ -21,11 +21,14 @@ pub const DEFAULT: &[&str] = &[
 pub const KNOWN: &[&[&str]] = &[
     &[
         "org.gnome.Papers",
+        "org.gnome.Evince",
         "org.gnome.Loupe",
+        "org.gnome.eog",
         "org.gnome.clocks",
         "org.gnome.Characters",
         "org.gnome.font-viewer",
         "org.gnome.Yelp",
+        "yelp",
         "org.gnome.TextEditor",
         "org.gnome.Calculator",
         "org.gnome.Nautilus",
@@ -38,8 +41,10 @@ pub const KNOWN: &[&[&str]] = &[
         "org.gnome.Sysprof",
         "nm-connection-editor",
         "org.gnome.Ptyxis",
+        "org.gnome.Terminal",
         "chatgpt",
         "firefox_firefox",
+        "firefox",
         "google-chrome",
     ],
     &[
@@ -51,6 +56,7 @@ pub const KNOWN: &[&[&str]] = &[
         "org.gnome.Settings",
         "snap-store_snap-store",
         "net.nokyan.Resources",
+        "org.gnome.SystemMonitor",
     ],
     &[
         "io.github.Gloridust.WowType.Config",
@@ -65,21 +71,23 @@ pub fn alias(key: &str) -> &'static str {
     match key {
         "org.gnome.Nautilus" => "文件 文件管理器 资源管理器 wj wenjian explorer",
         "google-chrome" => "Chrome 谷歌 浏览器 liulanqi guge",
-        "firefox_firefox" => "Firefox 火狐 浏览器 liulanqi huohu",
+        "firefox_firefox" | "firefox" => "Firefox 火狐 浏览器 liulanqi huohu",
         "chatgpt" => "ChatGPT codex openai 聊天",
-        "org.gnome.Ptyxis" => "终端 命令行 控制台 zhongduan zd shell console cmd",
+        "org.gnome.Ptyxis" | "org.gnome.Terminal" => {
+            "终端 命令行 控制台 zhongduan zd shell console cmd"
+        }
         "org.gnome.TextEditor" => "文本编辑器 记事本 wenben jishiben notepad",
         "org.gnome.Calculator" => "计算器 jisuanqi jsq calc",
-        "net.nokyan.Resources" => {
+        "net.nokyan.Resources" | "org.gnome.SystemMonitor" => {
             "系统资源 任务管理器 系统监视器 进程 内存 renwu renwuguanliqi task manager monitor cpu"
         }
         "snap-store_snap-store" => {
             "应用中心 商店 软件 安装 卸载 yingyong shangdian appcenter store"
         }
         "org.gnome.Settings" => "设置 系统设置 控制面板 shezhi sz control panel",
-        "org.gnome.Yelp" => "帮助 bangzhu",
-        "org.gnome.Loupe" => "图像查看器 照片 图片 tupian",
-        "org.gnome.Papers" => "文档查看器 pdf wendang",
+        "org.gnome.Yelp" | "yelp" => "帮助 bangzhu",
+        "org.gnome.Loupe" | "org.gnome.eog" => "图像查看器 照片 图片 tupian",
+        "org.gnome.Papers" | "org.gnome.Evince" => "文档查看器 pdf wendang",
         "org.gnome.clocks" => "时钟 闹钟 shizhong",
         "org.gnome.baobab" => "磁盘使用情况 空间",
         "org.gnome.DiskUtility" => "磁盘 cipan",
@@ -108,12 +116,12 @@ pub fn color(key: &str) -> &'static str {
     match key {
         "org.gnome.Nautilus" => "azure",
         "google-chrome" => "paper",
-        "firefox_firefox" => "blue",
+        "firefox_firefox" | "firefox" => "blue",
         "chatgpt" => "paper",
-        "org.gnome.Ptyxis" => "plum",
+        "org.gnome.Ptyxis" | "org.gnome.Terminal" => "plum",
         "org.gnome.TextEditor" => "pearl",
         "org.gnome.Calculator" => "graphite",
-        "net.nokyan.Resources" => "ink",
+        "net.nokyan.Resources" | "org.gnome.SystemMonitor" => "ink",
         "snap-store_snap-store" => "orange",
         "org.gnome.Settings" => "silver",
         _ => "neutral",
