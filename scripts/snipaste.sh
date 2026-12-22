@@ -14,16 +14,23 @@ sha256=e8046ff2045b668ba5fac6d773d83731313a4f00ba171147c6fa1a1385240334
 url="https://download.snipaste.com/archives/Snipaste-$version-x86_64.AppImage"
 die() { echo "$*" >&2; exit 1; }
 keys() { gjs -m "$scripts/snipaste-keys.js" "$1" "$launcher"; }
+quiet() { gjs -m "$scripts/snipaste-quiet.js" "$1" "$root"; }
+apply_quiet() {
+    if ! quiet defaults; then
+        echo 'Snipaste 可继续使用。请稍后运行 desktop.sh snipaste quiet on 重试。' >&2
+    fi
+}
 [[ $EUID != 0 ]] || die '请用当前桌面账号运行，无需 sudo。'
 case ${1:-} in
     status)
         if [[ -x $launcher ]]; then echo "Snipaste $(<"$root/version")"; else echo "未安装"; fi
         keys status
+        quiet status || true
         exit ;;
     shortcuts) exec gnome-control-center keyboard ;;
     menu) [[ -x $launcher ]] || die '请先安装 Snipaste。'; exec "$launcher" show-tray-menu ;;
-    install|remove) ;;
-    *) die '用法：desktop.sh snipaste {install [AppImage]|status|menu|shortcuts|remove}' ;;
+    install|remove|quiet) ;;
+    *) die '用法：desktop.sh snipaste {install [AppImage]|status|quiet on|quiet off|quiet restore|menu|shortcuts|remove}' ;;
 esac
 [[ $data = /* && $config = /* ]] || die 'XDG 目录须为绝对路径。'
 [[ $data != *['"$%\`']* && $data != *$'\n'* ]] || die '数据目录包含无法用于桌面入口的字符。'
@@ -33,9 +40,15 @@ flock -n 9 || die '已有安装或移除操作正在运行。'
 if [[ -e $root || -L $root ]]; then
     [[ ! -L $root && -f $root/version && -f $root/.ubuntu-lake-managed && -x $launcher && -x $root/runtime/AppRun ]] ||
         die "目录存在但不属于完整的 Snipaste 集成，请先检查 $root"
+    if [[ $1 == quiet ]]; then
+        [[ $# == 2 && $2 =~ ^(on|off|restore)$ ]] || die '用法：desktop.sh snipaste quiet {on|off|restore}'
+        quiet "$2"
+        exit
+    fi
     if [[ $1 == install ]]; then
         echo '已安装。保留手动修改的按键和登录偏好。'
         keys status
+        apply_quiet
         exit
     fi
     for pid in $(pgrep -u "$UID" -x Snipaste || true); do
@@ -43,6 +56,7 @@ if [[ -e $root || -L $root ]]; then
             die '请先从系统托盘中退出 Snipaste，再移除集成。'
         fi
     done
+    quiet restore
     keys remove
     # Keep the installed files in a private backup. The user profile is separate.
     saved=$(mktemp -d "$data/ubuntu-lake-desktop/snipaste-removed.XXXXXXXX")
@@ -55,6 +69,7 @@ if [[ -e $root || -L $root ]]; then
     echo "已移除集成。备份保存在 $saved"
     exit
 fi
+if [[ $1 == quiet ]]; then die '请先安装 Snipaste 集成。'; fi
 if [[ $1 == remove ]]; then echo '未安装。'; exit; fi
 [[ $(uname -m) == x86_64 ]] || die '此版本仅支持 x86_64。'
 for tool in unsquashfs gjs desktop-file-validate sha256sum; do
@@ -151,3 +166,4 @@ keys install
 trap - ERR
 echo "已安装 Snipaste $version。下次登录自动启动。"
 keys status
+apply_quiet

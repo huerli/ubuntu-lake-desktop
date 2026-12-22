@@ -56,7 +56,7 @@ lake-launchpad
 
 ## Snipaste 截图与贴图（可选）
 
-在 Ubuntu 26.04 的 GNOME 桌面中，以普通用户安装 [Snipaste 2.11.3 官方 Linux 版](https://www.snipaste.com/download.html)。仅支持 x86_64。应用在用户目录运行，无需 FUSE。安装会为当前账号添加应用菜单、登录自启和两条快捷键。此功能独立于壁纸和 Dock 预设，可以单独安装和移除。
+在 Ubuntu 26.04 的 GNOME 桌面中，以普通用户安装 [Snipaste 2.11.3 官方 Linux 版](https://www.snipaste.com/download.html)。仅支持 x86_64。应用在用户目录运行，无需 FUSE。安装会为当前账号添加应用菜单、登录自启和两条快捷键，默认关闭第三方截图的快门声和白闪。此功能独立于壁纸和 Dock 预设，可以单独安装和移除。
 
 ```bash
 sudo apt install curl gjs gir1.2-gtk-4.0 desktop-file-utils squashfs-tools procps
@@ -81,6 +81,27 @@ sudo apt install curl gjs gir1.2-gtk-4.0 desktop-file-utils squashfs-tools procp
 - 移除前从系统托盘退出 Snipaste，再运行 `./scripts/desktop.sh snipaste remove`。只撤下本集成管理的快捷键和入口，安装文件备份到 XDG 数据目录的 `ubuntu-lake-desktop/snipaste-removed.*`。个人配置和历史记录保留在 `~/.snipaste/`。卸载 DEB 前可以先移除此集成。
 
 仓库和 DEB 只提供集成脚本。第三方软件按需从官方站点获取，使用前请查看其[许可说明](https://www.snipaste.com/)。命令行为参考 [Snipaste 官方文档](https://github.com/Snipaste/feedback/wiki/Command-Line-Options)。
+
+### 关闭截图快门声和白闪
+
+安装 Snipaste 时，脚本会检查 GNOME 扩展 [Disable Screenshot Flash and Sound](https://extensions.gnome.org/extension/10009/disable-screenshot-flash-and-sound/)。首次安装扩展时，请在 GNOME 对话框中确认。已经安装的扩展直接复用。取消安装或暂时无法连接扩展站时，截图与贴图仍可使用。
+
+旧版用户可以在仓库根目录单独补上此设置，无需重装 Snipaste。
+
+```bash
+./scripts/desktop.sh snipaste quiet on
+./scripts/desktop.sh snipaste status
+```
+
+| 命令（接在 `./scripts/desktop.sh snipaste` 后） | 作用 |
+| --- | --- |
+| `quiet on` | 关闭快门声与白闪。确认扩展处于活动状态后才报告已生效。 |
+| `quiet off` | 停用扩展，恢复 GNOME 默认截图反馈。 |
+| `quiet restore` | 还原首次接管前的启用状态，清除该项记录。 |
+
+扩展针对 GNOME 的全屏截图接口，其他使用同一接口的工具也会受影响。系统提示音、原生 Print Screen 快捷键和截图授权提示不变。Snipaste 自己在复制或保存时发出的声音由其首选项管理。
+
+脚本把原有启用状态和最近一次设置保存在 `$XDG_DATA_HOME/ubuntu-lake-desktop/snipaste/quiet.json`（数据目录默认为 `~/.local/share`）。重新安装时保留已记录的选择。移除 Snipaste 集成时自动执行 `quiet restore`，保留后来在 GNOME 中手动改动的状态。新下载的扩展在还原时只停用，文件仍留在用户目录中。扩展代码由 GNOME 管理，不打入 DEB 或仓库。
 
 ## 还原与卸载
 

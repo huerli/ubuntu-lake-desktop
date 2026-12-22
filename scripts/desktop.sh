@@ -14,7 +14,7 @@ super=false
 shortcuts=false
 usage() {
     echo "用法：desktop.sh apply [--super] [--shortcuts] 或 desktop.sh restore" >&2
-    echo "      desktop.sh snipaste {install [AppImage]|status|menu|shortcuts|remove}" >&2
+    echo "      desktop.sh snipaste {install [AppImage]|status|quiet on|quiet off|quiet restore|menu|shortcuts|remove}" >&2
     exit 2
 }
 [[ $EUID != 0 ]] || { echo '请以桌面用户运行，不要使用 sudo。' >&2; exit 1; }

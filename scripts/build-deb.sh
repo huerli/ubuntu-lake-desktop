@@ -18,7 +18,7 @@ install -Dm644 packaging/local.raccoon.LakeMenu.desktop "$root/usr/share/applica
 for script in desktop.sh snipaste.sh snipaste-launch.sh; do
     install -Dm755 "scripts/$script" "$dest/scripts/$script"
 done
-install -Dm644 scripts/snipaste-keys.js "$dest/scripts/snipaste-keys.js"
+install -m644 scripts/snipaste-keys.js scripts/snipaste-quiet.js "$dest/scripts/"
 for file in profiles/*.json profiles/*.desktop wallpapers/*.png; do
     install -Dm644 "$file" "$dest/$file"
 done
