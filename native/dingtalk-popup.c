@@ -12,7 +12,6 @@
 
 #define DING "com.alibabainc.dingtalk"
 #define LIST_W 400
-#define LIST_H 450
 #define MAX_AREAS 32
 
 typedef struct { int x, y, w, h; } Rect;
@@ -78,7 +77,7 @@ static Rect place(Rect popup, Rect parent, Rect work, Point cursor) {
 
 static Display *d;
 static Window root;
-static Atom pid_atom, desktop_atom;
+static Atom pid_atom, desktop_atom, type_atom, normal_atom, override_atom;
 
 static int x_error(Display *display, XErrorEvent *event) {
     (void)display;
@@ -138,18 +137,36 @@ static bool dingtalk(Window w) {
     return yes;
 }
 
-static bool matches(Window w, Window *parent) {
+// Qt tags the list as a normal, undecorated transient. Reject menu,
+// tooltip and dialog roles even when they happen to have the same width.
+static bool normal_role(Window w) {
+    Atom type;
+    int format;
+    unsigned long count, left;
+    unsigned char *data = NULL;
+    if (XGetWindowProperty(d, w, type_atom, 0, 2, False, XA_ATOM, &type,
+            &format, &count, &left, &data) != Success) return false;
+    Atom *roles = (Atom *)data;
+    bool ok = type == None || (type == XA_ATOM && format == 32 && !left &&
+        ((count == 1 && roles[0] == normal_atom) ||
+         (count == 2 && roles[0] == override_atom && roles[1] == normal_atom)));
+    if (data) XFree(data);
+    return ok;
+}
+
+static bool matches(Window w, Window *parent, int height) {
     unsigned long client = 0, owner = 0;
     XSizeHints hints = {0};
     long used = 0;
-    return dingtalk(w) && XGetTransientForHint(d, w, parent) && *parent &&
+    return normal_role(w) && XGetTransientForHint(d, w, parent) && *parent &&
         *parent != root && *parent != w && dingtalk(*parent) &&
         cardinals(w, pid_atom, &client, 1) == 1 && client &&
         cardinals(*parent, pid_atom, &owner, 1) == 1 && owner == client &&
         XGetWMNormalHints(d, w, &hints, &used) &&
         (hints.flags & PMinSize) && (hints.flags & PMaxSize) &&
         hints.min_width == LIST_W && hints.max_width == LIST_W &&
-        hints.min_height == LIST_H && hints.max_height == LIST_H;
+        // Each list is fixed-size, but its height varies with the contents.
+        hints.min_height == height && hints.max_height == height;
 }
 
 static Point cursor_position(void) {
@@ -178,9 +195,13 @@ static bool inspect(Window w, bool check, bool reopened) {
     XWindowAttributes a, owner;
     Window parent = None, child;
     if (!XGetWindowAttributes(d, w, &a) || !a.override_redirect ||
-        a.class != InputOutput || a.width != LIST_W || a.height != LIST_H ||
-        (!check && a.map_state != IsViewable) || !matches(w, &parent) ||
-        !XGetWindowAttributes(d, parent, &owner) ||
+        a.class != InputOutput || a.width != LIST_W ||
+        (!check && a.map_state != IsViewable) || !dingtalk(w)) return false;
+    // A reused list can receive its new size hints after the resize event.
+    // Watch only these candidates, without timers or polling.
+    if (!check && !(a.your_event_mask & PropertyChangeMask))
+        XSelectInput(d, w, PropertyChangeMask);
+    if (!matches(w, &parent, a.height) || !XGetWindowAttributes(d, parent, &owner) ||
         (!check && owner.map_state != IsViewable)) return false;
     Rect chat = {0, 0, owner.width, owner.height};
     if (!XTranslateCoordinates(d, parent, root, 0, 0, &chat.x, &chat.y, &child)) return false;
@@ -192,9 +213,9 @@ static bool inspect(Window w, bool check, bool reopened) {
     Rect work = areas[screen];
     Rect next = place(popup, chat, work, cursor);
     if (check) {
-        printf("Matched DingTalk list (%s), position %d,%d; work area %dx%d%+d%+d; "
+        printf("Matched DingTalk list (%s), size %dx%d, position %d,%d; work area %dx%d%+d%+d; "
                "preview without cursor %d,%d.\n",
-               a.map_state == IsViewable ? "shown" : "hidden", popup.x, popup.y,
+               a.map_state == IsViewable ? "shown" : "hidden", popup.w, popup.h, popup.x, popup.y,
                work.w, work.h, work.x, work.y, next.x, next.y);
     } else if ((next.x != popup.x || next.y != popup.y) && permit_move(w, reopened)) {
         // Never map a hidden window, change focus, raise it or change its size.
@@ -218,6 +239,9 @@ int main(int argc, char **argv) {
     XSetErrorHandler(x_error);
     pid_atom = XInternAtom(d, "_NET_WM_PID", False);
     desktop_atom = XInternAtom(d, "_NET_CURRENT_DESKTOP", False);
+    type_atom = XInternAtom(d, "_NET_WM_WINDOW_TYPE", False);
+    normal_atom = XInternAtom(d, "_NET_WM_WINDOW_TYPE_NORMAL", False);
+    override_atom = XInternAtom(d, "_KDE_NET_WM_WINDOW_TYPE_OVERRIDE", False);
     if (!check) XSelectInput(d, root, SubstructureNotifyMask);
     Window r, p, *children = NULL;
     unsigned int count = 0;
@@ -238,7 +262,11 @@ int main(int argc, char **argv) {
         if (e.type == MapNotify && e.xmap.override_redirect)
             inspect(e.xmap.window, false, true);
         else if (e.type == ConfigureNotify && e.xconfigure.override_redirect &&
-                 e.xconfigure.width == LIST_W && e.xconfigure.height == LIST_H)
+                 e.xconfigure.width == LIST_W)
             inspect(e.xconfigure.window, false, false);
+        else if (e.type == PropertyNotify && e.xproperty.state == PropertyNewValue &&
+                 (e.xproperty.atom == XA_WM_NORMAL_HINTS || e.xproperty.atom == XA_WM_TRANSIENT_FOR ||
+                  e.xproperty.atom == pid_atom || e.xproperty.atom == type_atom))
+            inspect(e.xproperty.window, false, false);
     }
 }
